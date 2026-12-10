@@ -58,6 +58,7 @@ Il workflow [`.github/workflows/build.yml`](../.github/workflows/build.yml):
 
 - a ogni push e pull request compila `debug` e `benchmark` e li allega all'esecuzione come artefatti;
 - a ogni tag `v*` compila tutte e tre le varianti e crea la release con gli APK.
+- con l'avvio manuale (Actions → Build → *Run workflow*) compila tutte e tre le varianti, compresa la release firmata, e le allega all'esecuzione senza pubblicare niente: serve a provare la firma.
 
 Per firmare la release anche lì, aggiungi questi *secrets* al repository (Settings → Secrets and variables → Actions):
 
