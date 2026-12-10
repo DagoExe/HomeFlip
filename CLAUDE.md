@@ -358,6 +358,32 @@ Misurate sul telefono, una modifica alla volta, con la build `benchmark` salvo d
 - `ANDROID_HOME` non è impostata.
 - **Stack:** Kotlin con Jetpack Compose, compileSdk/targetSdk/minSdk 36, AGP 8.13.0, Kotlin 2.2.10, Gradle 8.14.3.
 
+## Repository e commit (dal 10/12/2026)
+
+- **Repository pubblico:** https://github.com/DagoExe/HomeFlip, ramo `main`. La cartella locale si chiama ancora `HomeFilp`, il pacchetto resta `com.homefilp`.
+- **Commit solo su richiesta** dell'utente; il push su `main` pubblica subito, perché il repository è pubblico.
+- **Messaggi in italiano:** prima riga breve all'imperativo o descrittiva (sotto ~70 caratteri, senza punto finale), riga vuota, poi il perché e cosa è stato verificato sul telefono. Un commit per modifica logica, non per sessione.
+- **Autore:** nel repository `user.email` è `86688635+DagoExe@users.noreply.github.com` (configurazione locale). Non usare l'email personale della configurazione globale: finirebbe nella cronologia pubblica.
+- **Prima di ogni commit**, controllare `git status` e che nessun file aggiunto contenga dati privati: seriale ADB, nome del telefono, id fisico del display, percorsi `C:\Users\...`, email. Questi dati stanno in `sfw_telefono.local.md`, escluso da `.gitignore` come `keystore.properties`, `*.jks`, `*.apk`, `local.properties`, tracce (`*.trace`, `*.pftrace`, `*.hprof`) e `.claude/settings.local.json`. Gli scatti di debug del blocco restano sul telefono: non copiarli nel progetto.
+- **Documentazione:** `README.md` e `docs/` vanno aggiornati quando cambiano funzioni, permessi o comandi. Questo file resta il diario tecnico.
+
+## Versioni e release
+
+- **Numero di versione** in `app/build.gradle.kts`:
+  - `versionName` `MAJOR.MINOR.PATCH`: finché è 0.x, MINOR per funzioni nuove, PATCH per sole correzioni. 1.0.0 quando l'utente la considera completa;
+  - `versionCode` +1 a ogni release pubblicata, mai riusato.
+- **Rilasciare una versione:**
+  1. aggiornare `versionName` e `versionCode`, commit "Versione X.Y.Z";
+  2. tag `vX.Y.Z` sul commit e push del tag (`git tag vX.Y.Z`, `git push origin vX.Y.Z`);
+  3. GitHub Actions (`.github/workflows/build.yml`) compila debug, benchmark e release firmata e crea la release `HomeFlip X.Y.Z` con le note generate. Se la release esiste già (creata a mano con `gh release create`), il workflow non la tocca.
+- **APK nella release:** `HomeFlip-X.Y.Z-benchmark.apk` (uso quotidiano), `-debug.apk`, `-release.apk`.
+- **Firme:**
+  - release: chiave `..\chiavi\homefilp-release.jks` (cartella `chiavi` accanto a quella del progetto) (alias `homefilp`, certificato `CN=HomeFlip, O=DagoExe`, SHA-256 `2f391878…fcfe21`), fuori dal repository. La password la conosce solo l'utente: sta in `keystore.properties` (locale) e nei secrets `HOMEFILP_*` di GitHub. Non leggerla né stamparla;
+  - debug e benchmark: chiave di debug del PC; quelle compilate da GitHub Actions hanno un'altra chiave di debug e non si installano sopra le build locali.
+- **Provare la firma senza pubblicare:** `gh workflow run build.yml --repo DagoExe/HomeFlip --ref main` compila anche la release firmata e allega gli APK all'esecuzione (`gh run download <id> --name apk`); verificare con `apksigner verify --print-certs`. Verificato il 10/12: firma uguale a quella locale.
+- **Il `gh` del pannello Terminale non è autenticato** (quello del Bash di Claude sì): le operazioni che chiedono una password all'utente, come i secrets, si fanno dal browser in Settings → Secrets and variables → Actions.
+- **Prima versione:** v0.1.0 (10/12/2026), pubblicata a mano con gli APK compilati sul PC.
+
 ## Convenzioni
 
 - Rispondi in italiano.
