@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Il Flip chiuso visto dalla FlexWindow: orologio, data, Now Bar della musica e le due fotocamere in basso a destra. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- ombra -->
+    <path
+        android:fillColor="#29000000"
+        android:pathData="M41,30H67A10,10 0,0 1,77 40V72A10,10 0,0 1,67 82H41A10,10 0,0 1,31 72V40A10,10 0,0 1,41 30Z" />
+    <!-- telaio -->
+    <path
+        android:fillColor="#FF17171E"
+        android:pathData="M41,28H67A10,10 0,0 1,77 38V70A10,10 0,0 1,67 80H41A10,10 0,0 1,31 70V38A10,10 0,0 1,41 28Z" />
+    <!-- schermo esterno -->
+    <path android:pathData="M41,30H67A8,8 0,0 1,75 38V70A8,8 0,0 1,67 78H41A8,8 0,0 1,33 70V38A8,8 0,0 1,41 30Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="linear"
+                android:startX="0" android:startY="30"
+                android:endX="0" android:endY="78"
+                android:startColor="#FF3D3388"
+                android:endColor="#FF121735" />
+        </aapt:attr>
+    </path>
+    <!-- batteria -->
+    <path
+        android:pathData="M66.5,34.5H70.5"
+        android:strokeColor="#99FFFFFF"
+        android:strokeWidth="1.6"
+        android:strokeLineCap="round" />
+    <!-- orologio "10" -->
+    <path
+        android:pathData="M38.5,41.5L41.5,39V56M50.5,39A4,4 0,0 1,54.5 43V52A4,4 0,0 1,50.5 56A4,4 0,0 1,46.5 52V43A4,4 0,0 1,50.5 39Z"
+        android:strokeWidth="3.6"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round">
+        <aapt:attr name="android:strokeColor">
+            <gradient
+                android:type="linear"
+                android:startX="0" android:startY="37"
+                android:endX="0" android:endY="58"
+                android:startColor="#FFFFFFFF"
+                android:endColor="#FFCFC6FF" />
+        </aapt:attr>
+    </path>
+    <!-- data -->
+    <path
+        android:pathData="M38.5,62H51"
+        android:strokeColor="#8CFFFFFF"
+        android:strokeWidth="2"
+        android:strokeLineCap="round" />
+    <!-- Now Bar -->
+    <path
+        android:fillColor="#3DFFFFFF"
+        android:pathData="M40,69H47A4,4 0,0 1,51 73A4,4 0,0 1,47 77H40A4,4 0,0 1,36 73A4,4 0,0 1,40 69Z" />
+    <path
+        android:fillColor="#FFFFB37A"
+        android:pathData="M37.6,73a2.4,2.4 0,1 0,4.8 0a2.4,2.4 0,1 0,-4.8 0Z" />
+    <path
+        android:pathData="M44.5,73H48"
+        android:strokeColor="#BFFFFFFF"
+        android:strokeWidth="1.4"
+        android:strokeLineCap="round" />
+    <!-- fotocamere -->
+    <path
+        android:fillColor="#FF2B2B35"
+        android:pathData="M56.4,72.5a3.6,3.6 0,1 0,7.2 0a3.6,3.6 0,1 0,-7.2 0ZM65.4,72.5a3.6,3.6 0,1 0,7.2 0a3.6,3.6 0,1 0,-7.2 0Z" />
+    <path
+        android:fillColor="#FF06060A"
+        android:pathData="M57.8,72.5a2.2,2.2 0,1 0,4.4 0a2.2,2.2 0,1 0,-4.4 0ZM66.8,72.5a2.2,2.2 0,1 0,4.4 0a2.2,2.2 0,1 0,-4.4 0Z" />
+    <path
+        android:fillColor="#59FFFFFF"
+        android:pathData="M59.4,71.4a0.7,0.7 0,1 0,1.4 0a0.7,0.7 0,1 0,-1.4 0ZM68.4,71.4a0.7,0.7 0,1 0,1.4 0a0.7,0.7 0,1 0,-1.4 0Z" />
+</vector>

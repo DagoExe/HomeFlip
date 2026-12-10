@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Versione a un colore per le icone a tema: solo i contorni, il sistema le ricolora. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:pathData="M41,29.25H67A8.75,8.75 0,0 1,75.75 38V70A8.75,8.75 0,0 1,67 78.75H41A8.75,8.75 0,0 1,32.25 70V38A8.75,8.75 0,0 1,41 29.25Z"
+        android:strokeColor="#FF000000"
+        android:strokeWidth="2.5" />
+    <path
+        android:pathData="M38.5,41.5L41.5,39V56M50.5,39A4,4 0,0 1,54.5 43V52A4,4 0,0 1,50.5 56A4,4 0,0 1,46.5 52V43A4,4 0,0 1,50.5 39Z"
+        android:strokeColor="#FF000000"
+        android:strokeWidth="3.6"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path
+        android:pathData="M38.5,62H51"
+        android:strokeColor="#FF000000"
+        android:strokeWidth="2"
+        android:strokeLineCap="round" />
+    <path
+        android:fillColor="#FF000000"
+        android:pathData="M40,69H47A4,4 0,0 1,51 73A4,4 0,0 1,47 77H40A4,4 0,0 1,36 73A4,4 0,0 1,40 69Z" />
+    <path
+        android:pathData="M57,72.5a3,3 0,1 0,6 0a3,3 0,1 0,-6 0ZM66,72.5a3,3 0,1 0,6 0a3,3 0,1 0,-6 0Z"
+        android:strokeColor="#FF000000"
+        android:strokeWidth="1.6" />
+</vector>

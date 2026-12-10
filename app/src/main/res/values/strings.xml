@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">HomeFilp</string>
+    <string name="accessibility_label">HomeFilp – schermata esterna</string>
+    <string name="accessibility_description">Apre la schermata HomeFilp sullo schermo esterno (FlexWindow) subito dopo lo sblocco, al posto del Now Brief. Non legge il contenuto delle altre app.</string>
+    <string name="listener_label">HomeFilp – musica e attività</string>
+    <!-- Come sul blocco vero, toccando un widget che sulla FlexWindow non funziona. -->
+    <string name="open_phone_to_continue">Aprite lo smartphone per\ncontinuare.</string>
+</resources>
