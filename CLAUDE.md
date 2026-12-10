@@ -365,6 +365,7 @@ Misurate sul telefono, una modifica alla volta, con la build `benchmark` salvo d
 - **Messaggi in italiano:** prima riga breve all'imperativo o descrittiva (sotto ~70 caratteri, senza punto finale), riga vuota, poi il perché e cosa è stato verificato sul telefono. Un commit per modifica logica, non per sessione.
 - **Autore:** nel repository `user.email` è `86688635+DagoExe@users.noreply.github.com` (configurazione locale). Non usare l'email personale della configurazione globale: finirebbe nella cronologia pubblica.
 - **Prima di ogni commit**, controllare `git status` e che nessun file aggiunto contenga dati privati: seriale ADB, nome del telefono, id fisico del display, percorsi `C:\Users\...`, email. Questi dati stanno in `sfw_telefono.local.md`, escluso da `.gitignore` come `keystore.properties`, `*.jks`, `*.apk`, `local.properties`, tracce (`*.trace`, `*.pftrace`, `*.hprof`) e `.claude/settings.local.json`. Gli scatti di debug del blocco restano sul telefono: non copiarli nel progetto.
+- **Licenza:** Apache 2.0 (`LICENSE`, testo ufficiale non modificato), scelta dall'utente il 10/12/2026. Copyright "DagoExe" ed esclusione di responsabilità (l'autore non si assume responsabilità di alcun genere) in `NOTICE`, riassunta nel README. Il file NOTICE va incluso in ogni ridistribuzione.
 - **Documentazione:** `README.md` e `docs/` vanno aggiornati quando cambiano funzioni, permessi o comandi. Questo file resta il diario tecnico.
 
 ## Versioni e release

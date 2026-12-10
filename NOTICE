@@ -1,0 +1,36 @@
+HomeFlip
+Copyright 2026 DagoExe (https://github.com/DagoExe)
+
+Distribuito con la licenza Apache, versione 2.0 (file LICENSE).
+Licensed under the Apache License, Version 2.0 (see LICENSE).
+
+ESCLUSIONE DI RESPONSABILITÀ
+
+HomeFlip è un progetto personale e sperimentale. Il software, il codice
+sorgente, gli APK e la documentazione sono forniti "così come sono", senza
+garanzie di alcun tipo, esplicite o implicite, comprese quelle di
+funzionamento, idoneità a uno scopo particolare e assenza di errori.
+
+Nella misura massima consentita dalla legge applicabile, l'autore non si
+assume alcuna responsabilità, di alcun genere, per qualsiasi danno, diretto
+o indiretto, derivante dall'uso, dall'impossibilità di usare o dall'uso
+improprio di HomeFlip, compresi a titolo di esempio: malfunzionamenti o
+danni al telefono, perdita di dati, consumo della batteria, problemi di
+sicurezza o di privacy, perdita della garanzia del produttore, violazione
+dei termini d'uso di terzi, conseguenze dei comandi ADB e delle modifiche
+alle impostazioni di sistema descritti nella documentazione.
+
+Chi installa o modifica HomeFlip lo fa a proprio esclusivo rischio.
+
+HomeFlip non è affiliato, approvato o sponsorizzato da Samsung, Google o
+altri. "Samsung", "Galaxy", "One UI", "FlexWindow", "Now Bar", "Android" e
+"Google Maps" sono marchi dei rispettivi proprietari, citati solo per
+descrivere la compatibilità. Il repository non contiene risorse di Samsung:
+caratteri e icone vengono caricati a runtime dalle app già presenti sul
+telefono dell'utente.
+
+DISCLAIMER (English summary)
+
+HomeFlip is provided "AS IS", without warranty of any kind. To the maximum
+extent permitted by applicable law, the author accepts no liability of any
+kind for any damage arising from its use. Use it at your own risk.

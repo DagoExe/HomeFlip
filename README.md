@@ -66,8 +66,14 @@ Dettagli in [docs/build-e-release.md](docs/build-e-release.md).
 
 Il diario tecnico completo del progetto (misure, scoperte sul telefono, decisioni) è in [CLAUDE.md](CLAUDE.md), il file di contesto usato con Claude Code; [sfw_telefono.md](sfw_telefono.md) descrive il telefono di sviluppo.
 
-## Avvertenze
+## Licenza
 
-- Progetto personale e sperimentale, non affiliato a Samsung o Google. "Galaxy", "One UI", "FlexWindow" e "Now Bar" sono marchi dei rispettivi proprietari.
+Distribuito con la licenza [Apache 2.0](LICENSE). Copyright e avvertenze nel file [NOTICE](NOTICE).
+
+## Esclusione di responsabilità
+
+HomeFlip è un progetto personale e sperimentale, fornito **"così com'è", senza garanzie di alcun tipo**. Nella misura massima consentita dalla legge, **l'autore non si assume alcuna responsabilità, di alcun genere**, per danni diretti o indiretti derivanti dal suo uso: malfunzionamenti o danni al telefono, perdita di dati, problemi di sicurezza o privacy, perdita della garanzia, conseguenze dei comandi ADB e delle modifiche alle impostazioni descritti nella documentazione. Chi installa o modifica HomeFlip lo fa a proprio rischio. Testo completo in [NOTICE](NOTICE).
+
+- Non affiliato a Samsung o Google. "Galaxy", "One UI", "FlexWindow" e "Now Bar" sono marchi dei rispettivi proprietari.
 - Il repository non contiene risorse di Samsung: caratteri e icone vengono caricati a runtime dalle app di sistema già presenti sul telefono.
 - L'app usa un servizio di accessibilità per aprire la propria schermata e fotografare la schermata di blocco (solo a telefono chiuso e bloccato); le immagini restano sul telefono.
