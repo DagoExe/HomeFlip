@@ -68,3 +68,5 @@ L'eccezione vale per i processi avviati dopo. Per toglierla: `adb shell settings
 ## Verifica
 
 Chiudi il telefono, accendi la FlexWindow e sblocca: deve comparire HomeFlip al posto del Now Brief, con l'animazione del lucchetto. La prima volta con uno sfondo nuovo lascia il blocco visibile 2–4 secondi, così l'app lo legge.
+
+Per tornare temporaneamente alla FlexWindow di One UI non serve togliere i permessi: apri HomeFlip a telefono aperto e spegni l'interruttore "HomeFlip attivo".

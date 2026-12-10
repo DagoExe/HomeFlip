@@ -15,6 +15,7 @@ import android.os.SystemClock
 import android.util.Log
 import android.view.Display
 import android.view.accessibility.AccessibilityEvent
+import com.homefilp.AppSettings
 import com.homefilp.debug.BlurProbe
 
 /**
@@ -35,6 +36,7 @@ class CoverWatcherService : AccessibilityService() {
         private const val ACTION_SHOT = "com.homefilp.debug.SHOT"
         private const val ACTION_ONGOING = "com.homefilp.debug.ONGOING"
         private const val ACTION_WEATHER = "com.homefilp.debug.WEATHER"
+        private const val ACTION_ENABLED = "com.homefilp.debug.ENABLED"
         private const val UNLOCK_POLL_MS = 250L
         private const val UNLOCK_RECENT_MS = 1500L
         /** Riaggiornamenti dopo un cambio di sfondo, mentre One UI ricalcola i suoi colori. */
@@ -60,6 +62,38 @@ class CoverWatcherService : AccessibilityService() {
     private lateinit var keyguardManager: KeyguardManager
     private var coverDisplayId = Display.INVALID_DISPLAY
     private var lastCoverState = Display.STATE_UNKNOWN
+
+    /** Interruttore generale ([AppSettings]): spento, la FlexWindow resta quella di One UI. */
+    private var enabled = true
+    /** Gli eventi chiesti nell'XML del servizio, da rimettere quando l'app torna attiva. */
+    private var configuredEventTypes = 0
+
+    /**
+     * Applica l'interruttore generale. Spento: chiude la nostra schermata, ferma lettura del blocco,
+     * controllo dello sblocco, striscia del gesto Home e osservatore dello sfondo, e chiede al sistema
+     * di non mandare più eventi. Acceso: riparte come all'avvio del servizio.
+     */
+    fun applyEnabled() {
+        val wanted = AppSettings.isEnabled(this)
+        if (wanted == enabled) return
+        enabled = wanted
+        Log.i(TAG, if (wanted) "HomeFlip attivato" else "HomeFlip disattivato")
+        serviceInfo = serviceInfo?.apply { eventTypes = if (wanted) configuredEventTypes else 0 }
+        if (wanted) {
+            wallpaperWatcher.start()
+            com.homefilp.ui.LockColorStore.refresh()
+            wasLocked = keyguardManager.isKeyguardLocked
+            lastCoverState = Display.STATE_UNKNOWN
+            onCoverStateChanged()
+        } else {
+            homeStripHide()
+            wallpaperWatcher.stop()
+            lockSampler.cancel()
+            handler.removeCallbacksAndMessages(null)
+            homeGestureAt = 0L
+            CoverActivity.closeIfOpen("app disattivata")
+        }
+    }
 
     private val displayListener = object : DisplayManager.DisplayListener {
         // Da aperto, One UI toglie lo schermo esterno dall'elenco dei display;
@@ -243,7 +277,7 @@ class CoverWatcherService : AccessibilityService() {
     /** Mostra la striscia solo sulla home di sistema, a telefono chiuso e sbloccato. */
     private fun updateHomeStrip() {
         val display = if (coverDisplayId != Display.INVALID_DISPLAY) displayManager.getDisplay(coverDisplayId) else null
-        val wanted = coverHomeInFront && display != null && coverState() == Display.STATE_ON &&
+        val wanted = enabled && coverHomeInFront && display != null && coverState() == Display.STATE_ON &&
             isClosed() && !keyguardManager.isKeyguardLocked
         if (wanted && !homeStrip.isShown) homeStrip.show(display!!)
         if (!wanted && homeStrip.isShown) homeStrip.hide()
@@ -335,6 +369,8 @@ class CoverWatcherService : AccessibilityService() {
                 ACTION_SHOT -> lockSampler.start(delayMs = 0)
                 ACTION_ONGOING -> com.homefilp.debug.NowBarProbe.run(this@CoverWatcherService, intent.getStringExtra("kind"))
                 ACTION_WEATHER -> com.homefilp.debug.WeatherProbe.run(this@CoverWatcherService)
+                // Come l'interruttore di MainActivity: `--ez on false` spegne, `--ez on true` riaccende.
+                ACTION_ENABLED -> AppSettings.setEnabled(this@CoverWatcherService, intent.getBooleanExtra("on", true))
             }
         }
     }
@@ -370,6 +406,7 @@ class CoverWatcherService : AccessibilityService() {
         instance = this
         displayManager = getSystemService(DisplayManager::class.java)
         keyguardManager = getSystemService(KeyguardManager::class.java)
+        configuredEventTypes = serviceInfo?.eventTypes ?: 0
         displayManager.registerDisplayListener(displayListener, Handler(mainLooper))
         registerReceiver(unlockReceiver, IntentFilter(Intent.ACTION_USER_PRESENT), RECEIVER_NOT_EXPORTED)
         if (applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0) {
@@ -380,17 +417,24 @@ class CoverWatcherService : AccessibilityService() {
                 addAction(ACTION_SHOT)
                 addAction(ACTION_ONGOING)
                 addAction(ACTION_WEATHER)
+                addAction(ACTION_ENABLED)
             }
             registerReceiver(debugReceiver, filter, RECEIVER_EXPORTED)
         }
         findCoverDisplay()
         wasLocked = keyguardManager.isKeyguardLocked
-        wallpaperWatcher.start()
-        onCoverStateChanged()
+        enabled = AppSettings.isEnabled(this)
+        if (enabled) {
+            wallpaperWatcher.start()
+            onCoverStateChanged()
+        } else {
+            Log.i(TAG, "HomeFlip disattivato: il servizio resta in attesa")
+            serviceInfo = serviceInfo?.apply { eventTypes = 0 }
+        }
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
-        if (event == null) return
+        if (event == null || !enabled) return
         if (event.displayId == coverDisplayId) {
             if (event.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
                 Log.d(TAG, "Finestra sul display esterno: ${event.packageName} / ${event.className}")
@@ -421,6 +465,10 @@ class CoverWatcherService : AccessibilityService() {
 
     /** Apre la nostra schermata sulla FlexWindow. Funziona solo a telefono chiuso. */
     fun launchCoverScreen(reason: String, overLock: Boolean = false) {
+        if (!enabled) {
+            Log.i(TAG, "HomeFlip disattivato: non apro la schermata ($reason)")
+            return
+        }
         if (coverDisplayId == Display.INVALID_DISPLAY) findCoverDisplay()
         if (coverDisplayId == Display.INVALID_DISPLAY) {
             Log.w(TAG, "Schermo esterno non disponibile ($reason)")
@@ -448,6 +496,7 @@ class CoverWatcherService : AccessibilityService() {
     }
 
     private fun onCoverStateChanged() {
+        if (!enabled) return
         updateHomeStrip()
         val state = coverState()
         if (state == lastCoverState) return

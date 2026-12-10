@@ -6,6 +6,7 @@
 - La schermata di blocco resta quella di One UI 9. HomeFlip si apre **dietro** il blocco appena la FlexWindow si accende e compare allo sblocco, al posto del Now Brief, senza lampi.
 - Torna anche col gesto Home da un'app o dai widget della FlexWindow.
 - Aprendo il telefono si chiude.
+- Si può **disattivare** dall'app, aprendola sullo schermo interno (interruttore "HomeFlip attivo"): la FlexWindow torna quella di One UI, il servizio di accessibilità non apre più la schermata e non legge il blocco, l'ascoltatore delle notifiche si scollega. I permessi restano concessi; riattivando, tutto riparte subito.
 
 ## Replica della schermata di blocco
 

@@ -295,6 +295,18 @@ In breve: Galaxy Z Flip7 **SM-F766B**, Android **17** (API 37), One UI **9.0**, 
   - Il sistema aprirebbe le recenti anche sopra il blocco (successo con `debug.SHOW --ez locked true`): `openRecents` non fa nulla se il telefono è bloccato.
   - Verificato il 10/12 con `input -d 1 motionevent` (telefono chiuso e sbloccato): pausa → recenti; pausa e poi ancora su → elenco app; scorrimento rapido → elenco app; Home dalle recenti → la nostra schermata (`RecentsActivity` seguita dalla home, vedi "gesto Home"). Non provato col dito dall'utente.
 
+## Interruttore generale (11/12/2026)
+
+- **Richiesta:** aprendo l'app a telefono aperto si deve poter disattivare e riattivare tutto.
+- `MainActivity` (schermo interno) ha in cima la card "HomeFlip attivo" con uno `Switch`; il valore sta in `AppSettings` (SharedPreferences `settings`, chiave `enabled`, predefinito acceso).
+- **Spento**, senza togliere i permessi (un'app non può riabilitare da sola il proprio servizio di accessibilità):
+  - `CoverWatcherService.applyEnabled()` chiude `CoverActivity`, ferma lettura del blocco, controllo dello sblocco, striscia del gesto Home e `WallpaperWatcher`, e con `setServiceInfo` azzera `eventTypes` (il sistema non manda più eventi; `dumpsys accessibility` mostra `eventTypes=`). `launchCoverScreen` e `onCoverStateChanged` non fanno nulla;
+  - `MediaListenerService` chiama `requestUnbind()`; se il sistema lo ricollega (dopo un riavvio) si scollega di nuovo in `onListenerConnected`.
+- **Acceso:** il servizio rimette gli eventi dell'XML, riavvia l'osservatore dello sfondo e ricontrolla lo schermo esterno; l'ascoltatore si ricollega con `NotificationListenerService.requestRebind`.
+- **Comando di debug:** `adb shell am broadcast -a com.homefilp.debug.ENABLED -p com.homefilp --ez on false|true`.
+- **Verificato l'11/12 da adb** (telefono aperto e schermo spento): spento → `eventTypes` vuoti, preferenza `false`, nel log di sistema `Disabling component com.homefilp/.media.MediaListenerService`; acceso → eventi rimessi, `Enabling component` e ascoltatore ricollegato, il servizio rilegge lo stato dello schermo esterno.
+- **Verificato dall'utente l'11/12** sul telefono: interruttore toccato nell'app, spento → allo sblocco a telefono chiuso resta la home di One UI; riacceso → torna la nostra schermata.
+
 ## Prestazioni (10/12/2026)
 
 Misurate sul telefono, una modifica alla volta, con la build `benchmark` salvo dove è scritto "debug".

@@ -7,6 +7,7 @@
 | `adb shell am broadcast -a com.homefilp.debug.DUMP -p com.homefilp` | stato del servizio e dei display nel log |
 | `adb shell am broadcast -a com.homefilp.debug.SHOW -p com.homefilp --ez locked true` | mostra la schermata sopra il blocco, per confrontarla senza sbloccare (`SHOW` senza `locked` la toglie) |
 | `adb shell am broadcast -a com.homefilp.debug.SHOT -p com.homefilp` | rilegge subito il blocco, se è visibile |
+| `adb shell am broadcast -a com.homefilp.debug.ENABLED -p com.homefilp --ez on false\|true` | come l'interruttore dell'app: spegne o riaccende HomeFlip |
 | `adb shell am broadcast -a com.homefilp.debug.WEATHER -p com.homefilp` | salva in `files/` le tabelle e le 30 icone del meteo |
 | `adb shell am broadcast -a com.homefilp.debug.ONGOING -p com.homefilp --es kind samsung\|samsung-small\|promoted\|clear` | pubblica o toglie una notifica di prova (serve `pm grant com.homefilp android.permission.POST_NOTIFICATIONS`) |
 

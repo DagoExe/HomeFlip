@@ -63,7 +63,11 @@ class WallpaperWatcher(
         }
     }
 
+    private var running = false
+
     fun start() {
+        if (running) return
+        running = true
         wallpaperManager.addOnColorsChangedListener(colorsListener, handler)
         @Suppress("DEPRECATION")
         context.registerReceiver(receiver, IntentFilter(Intent.ACTION_WALLPAPER_CHANGED), Context.RECEIVER_EXPORTED)
@@ -74,6 +78,8 @@ class WallpaperWatcher(
 
     fun stop() {
         handler.removeCallbacks(fire)
+        if (!running) return
+        running = false
         wallpaperManager.removeOnColorsChangedListener(colorsListener)
         try {
             context.unregisterReceiver(receiver)

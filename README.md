@@ -13,6 +13,7 @@ Quando sblocchi il telefono chiuso, al posto del Now Brief compare la schermata 
 - **Barra di stato** ridisegnata: icone delle notifiche con le regole di System UI (massimo 3, icone a colori), batteria, risparmio energetico.
 - **Gesti** come sul blocco vero: scorrimento per chiudere, doppio tocco per spegnere, pannello rapido dal bordo alto, fotocamera trascinando, elenco app e app recenti scorrendo in su.
 - **Sblocco senza lampi**: la schermata è già pronta dietro il blocco e compare con un'animazione del lucchetto.
+- **Interruttore generale**: aprendo l'app a telefono aperto si può disattivare HomeFlip (la FlexWindow torna quella di One UI) e riattivarlo, senza togliere i permessi.
 
 Tutto senza root, solo con API pubbliche e permessi concessi dall'utente o via ADB.
 

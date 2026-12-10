@@ -2,6 +2,7 @@ package com.homefilp.media
 
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
+import com.homefilp.AppSettings
 
 /**
  * Dà a [MediaRepository] il diritto di leggere le sessioni multimediali e tiene aggiornate
@@ -10,12 +11,25 @@ import android.service.notification.StatusBarNotification
  */
 class MediaListenerService : NotificationListenerService() {
 
+    companion object {
+        /** L'ascoltatore collegato, per scollegarlo quando l'app viene spenta ([AppSettings]). */
+        var instance: MediaListenerService? = null
+            private set
+    }
+
     override fun onListenerConnected() {
+        // App spenta: il sistema ci ricollega dopo un riavvio, ci scolleghiamo di nuovo.
+        if (!AppSettings.isEnabled(this)) {
+            requestUnbind()
+            return
+        }
+        instance = this
         MediaRepository.start(this)
         refresh()
     }
 
     override fun onListenerDisconnected() {
+        instance = null
         MediaRepository.stop()
         StatusIconRepository.clear()
         NowBarRepository.clear()

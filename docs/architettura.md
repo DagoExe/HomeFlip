@@ -4,7 +4,8 @@ Kotlin + Jetpack Compose, un solo modulo `:app`, pacchetto `com.homefilp`.
 
 ```
 app/src/main/java/com/homefilp/
-├── MainActivity.kt          configurazione: stato dei permessi, prova della schermata
+├── MainActivity.kt          configurazione: interruttore generale, stato dei permessi, prova della schermata
+├── AppSettings.kt           interruttore generale (SharedPreferences `settings`)
 ├── cover/                   ciclo di vita sulla FlexWindow
 ├── media/                   notifiche, sessioni multimediali, Now Bar
 ├── ui/                      replica del blocco, Now Bar, colori, caratteri
