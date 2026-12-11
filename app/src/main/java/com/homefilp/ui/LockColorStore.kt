@@ -23,13 +23,28 @@ import org.json.JSONObject
  *
  * Il blocco viene riletto a ogni accensione, quindi le scelte di riserva durano al massimo fino al
  * prossimo blocco.
+ *
+ * Quando viene eliminato uno sfondo della FlexWindow ([forgetRemovedWallpapers]) si dimenticano
+ * tutti tranne quello in uso: un'app non può sapere quale è stato eliminato.
  */
 internal object LockColorStore {
     private const val TAG = "HomeFilp/Lock"
     private const val PREFS = "lock_colors"
     private const val KEY_SAMPLES = "samples"
     private const val MAX_SAMPLES = 12
+    /** Ultimo valore visto di [FAVORITES_SETTING]. */
+    private const val KEY_FAVORITES = "favorites"
+    /** Impronta dello sfondo in uso all'ultimo controllo di [forgetRemovedWallpapers]. */
+    private const val KEY_FAVORITES_PRINT = "favorites_print"
     const val ADAPTIVE_SETTING = "lock_adaptive_color_sub"
+
+    /**
+     * `Settings.System`: ora (millisecondi troncati a 32 bit) dell'ultima modifica dell'elenco degli
+     * sfondi della FlexWindow, scritta da DressRoom. Cambia quando uno sfondo viene eliminato o
+     * aggiunto, ma anche a ogni cambio di sfondo: DressRoom ruota l'elenco per mettere davanti quello
+     * scelto (`swipeFavorite`). L'elenco vero (id dei profili) non è leggibile da un'app.
+     */
+    const val FAVORITES_SETTING = "favorite_list_changed"
 
     class Sample(
         val colors: LockColors,
@@ -125,14 +140,70 @@ internal object LockColorStore {
             !(old.adaptive == sample.adaptive && sameWallpaper(old, sample.wallpaper, sample.print))
         }
         while (list.size > MAX_SAMPLES) list.removeAt(list.lastIndex)
-        val array = JSONArray().also { a -> list.forEach { a.put(it.toJson()) } }
-        context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
-            .clear()
-            .putString(KEY_SAMPLES, array.toString())
-            .apply()
+        persist(context, list)
         Log.i(TAG, "Colori letti dal blocco (adattivo=${sample.adaptive}): $colors")
         Log.i(TAG, "Impaginazione letta dal blocco: ${layout ?: "non misurata"} (${list.size} sfondi ricordati)")
         state.value = list
+    }
+
+    /** Scrive le letture al posto di quelle salvate (togliendo anche le chiavi del formato precedente). */
+    private fun persist(context: Context, list: List<Sample>) {
+        val prefs = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val favorites = prefs.getString(KEY_FAVORITES, null)
+        val favoritesPrint = prefs.getString(KEY_FAVORITES_PRINT, null)
+        val array = JSONArray().also { a -> list.forEach { a.put(it.toJson()) } }
+        prefs.edit()
+            .clear()
+            .putString(KEY_SAMPLES, array.toString())
+            .apply {
+                favorites?.let { putString(KEY_FAVORITES, it) }
+                favoritesPrint?.let { putString(KEY_FAVORITES_PRINT, it) }
+            }
+            .apply()
+    }
+
+    /**
+     * Dimentica gli sfondi eliminati dall'elenco della FlexWindow. Un'app non sa quale sfondo è stato
+     * eliminato, e l'elenco ([FAVORITES_SETTING]) cambia anche a ogni cambio di sfondo, quindi:
+     * - l'elenco è cambiato e lo sfondo in uso è lo stesso dell'ultimo controllo: è stato eliminato (o
+     *   aggiunto) un altro sfondo. Si dimenticano le letture di tutti gli sfondi tranne quello in uso;
+     *   quelli che esistono ancora si rileggono dal blocco la prima volta che compaiono;
+     * - lo sfondo in uso è cambiato: è un cambio di sfondo (o è stato eliminato proprio quello in uso,
+     *   che non si distingue) e non si dimentica nulla;
+     * - l'elenco non è cambiato: si aggiorna solo l'impronta dello sfondo in uso.
+     * Va chiamato a cambio finito (lo sfondo nuovo già leggibile) e dopo ogni cambio di sfondo, perché
+     * l'impronta ricordata sia quella giusta. Senza sfondo leggibile non dimentica nulla. Al primo
+     * controllo ricorda solo lo stato. Legge lo sfondo: non sul thread principale.
+     */
+    @Synchronized
+    fun forgetRemovedWallpapers(context: Context) {
+        load(context)
+        val current = Settings.System.getString(context.contentResolver, FAVORITES_SETTING) ?: return
+        val prefs = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val seen = prefs.getString(KEY_FAVORITES, null)
+        val seenPrint = prefs.getString(KEY_FAVORITES_PRINT, null)
+            ?.split(',')?.mapNotNull { it.toIntOrNull() }?.toIntArray()
+        CoverWallpaper.invalidate()
+        val print = CoverWallpaper.fingerprint(context)
+        val sameInUse = print != null && seenPrint != null && samePrint(print, seenPrint)
+        if (seen != null && seen != current) {
+            if (sameInUse) {
+                val all = state.value
+                val kept = all.filter { sameWallpaper(it, null, print) }
+                if (kept.size != all.size) {
+                    persist(context, kept)
+                    state.value = kept
+                }
+                Log.i(TAG, "Sfondo eliminato dall'elenco: ${all.size - kept.size} sfondi dimenticati, ${kept.size} letture tenute")
+            } else {
+                Log.i(TAG, "Elenco degli sfondi cambiato con un altro sfondo in uso: nessuno sfondo dimenticato" +
+                    if (print == null) " (sfondo non leggibile)" else "")
+            }
+        }
+        prefs.edit()
+            .putString(KEY_FAVORITES, current)
+            .apply { if (print != null) putString(KEY_FAVORITES_PRINT, print.joinToString(",")) else remove(KEY_FAVORITES_PRINT) }
+            .apply()
     }
 
     /**

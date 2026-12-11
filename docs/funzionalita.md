@@ -19,7 +19,7 @@ A ogni accensione bloccata della FlexWindow l'app fotografa il blocco vero e ne 
 - **widget e cerchio della fotocamera:** posizione e tono della sfocatura;
 - **barra di stato:** chiara o scura.
 
-Le letture sono ricordate per sfondo (fino a 12): cambiando sfondo la schermata si aggiorna subito con l'ultima lettura di quello sfondo.
+Le letture sono ricordate per sfondo (fino a 12): cambiando sfondo la schermata si aggiorna subito con l'ultima lettura di quello sfondo. Quando elimini uno sfondo della FlexWindow, l'app dimentica le letture di tutti gli sfondi tranne quello in uso: quelli che esistono ancora si rileggono da soli la prima volta che il blocco resta visibile.
 
 ## Barra di stato
 

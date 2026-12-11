@@ -15,6 +15,7 @@ import android.os.SystemClock
 import android.util.Log
 import android.view.Display
 import android.view.accessibility.AccessibilityEvent
+import java.util.concurrent.Executors
 import com.homefilp.AppSettings
 import com.homefilp.debug.BlurProbe
 
@@ -41,6 +42,11 @@ class CoverWatcherService : AccessibilityService() {
         private const val UNLOCK_RECENT_MS = 1500L
         /** Riaggiornamenti dopo un cambio di sfondo, mentre One UI ricalcola i suoi colori. */
         private val WALLPAPER_RECHECK_MS = longArrayOf(1000L, 2500L, 5000L)
+        /**
+         * Attesa dopo l'ultimo cambio dell'elenco degli sfondi o dello sfondo prima di controllare se ne
+         * è stato eliminato uno: lo sfondo nuovo deve essere già leggibile.
+         */
+        private const val FAVORITES_SETTLE_MS = 3000L
         /** Dopo una chiusura dell'utente, per quanto la home della FlexWindow non va sostituita. */
         private const val IGNORE_HOME_AFTER_CLOSE_MS = 2000L
         /** Tempo massimo tra l'inizio del gesto Home e la comparsa della home (misurato: 0,75–1 s). */
@@ -82,6 +88,7 @@ class CoverWatcherService : AccessibilityService() {
         if (wanted) {
             wallpaperWatcher.start()
             com.homefilp.ui.LockColorStore.refresh()
+            handler.post(forgetRemovedWallpapers)
             wasLocked = keyguardManager.isKeyguardLocked
             lastCoverState = Display.STATE_UNKNOWN
             onCoverStateChanged()
@@ -381,8 +388,14 @@ class CoverWatcherService : AccessibilityService() {
      * dopo il segnale: per questo la replica si riaggiorna anche dopo [WALLPAPER_RECHECK_MS].
      */
     private val wallpaperWatcher by lazy {
-        WallpaperWatcher(this, handler) { source ->
+        WallpaperWatcher(this, handler, onFavoritesChanged = {
+            handler.removeCallbacks(forgetRemovedWallpapers)
+            handler.postDelayed(forgetRemovedWallpapers, FAVORITES_SETTLE_MS)
+        }) { source ->
             Log.i(TAG, "Sfondo o colore cambiato ($source): aggiorno la schermata")
+            // Anche dopo un cambio di sfondo: va ricordata l'impronta di quello nuovo.
+            handler.removeCallbacks(forgetRemovedWallpapers)
+            handler.postDelayed(forgetRemovedWallpapers, FAVORITES_SETTLE_MS)
             com.homefilp.ui.LockColorStore.refresh()
             handler.removeCallbacks(wallpaperRecheck)
             recheckIndex = 0
@@ -393,6 +406,17 @@ class CoverWatcherService : AccessibilityService() {
         }
     }
     private var recheckIndex = 0
+
+    /** Legge lo sfondo: gira su un thread a parte. */
+    private val storeWorker = Executors.newSingleThreadExecutor()
+
+    /**
+     * Dimentica gli sfondi eliminati dall'elenco della FlexWindow ([com.homefilp.ui.LockColorStore.forgetRemovedWallpapers]).
+     * Anche all'avvio del servizio: l'elenco può essere cambiato con l'app spenta.
+     */
+    private val forgetRemovedWallpapers = Runnable {
+        storeWorker.execute { com.homefilp.ui.LockColorStore.forgetRemovedWallpapers(this) }
+    }
     private val wallpaperRecheck: Runnable = object : Runnable {
         override fun run() {
             com.homefilp.ui.LockColorStore.refresh()
@@ -426,6 +450,7 @@ class CoverWatcherService : AccessibilityService() {
         enabled = AppSettings.isEnabled(this)
         if (enabled) {
             wallpaperWatcher.start()
+            handler.post(forgetRemovedWallpapers)
             onCoverStateChanged()
         } else {
             Log.i(TAG, "HomeFlip disattivato: il servizio resta in attesa")
@@ -451,6 +476,7 @@ class CoverWatcherService : AccessibilityService() {
         wallpaperWatcher.stop()
         lockSampler.release()
         handler.removeCallbacksAndMessages(null)
+        storeWorker.shutdown()
         if (::displayManager.isInitialized) displayManager.unregisterDisplayListener(displayListener)
         for (receiver in listOf(unlockReceiver, debugReceiver)) {
             try {

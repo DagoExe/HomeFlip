@@ -22,10 +22,14 @@ import com.homefilp.ui.LockColorStore
  *
  * I segnali arrivano a raffica (più schermi, più impostazioni): [onChanged] viene chiamato una
  * volta sola, [DEBOUNCE_MS] dopo l'ultimo.
+ *
+ * A parte, [onFavoritesChanged] quando cambia l'elenco degli sfondi della FlexWindow
+ * ([LockColorStore.FAVORITES_SETTING]: aggiunta, eliminazione o spostamento).
  */
 class WallpaperWatcher(
     private val context: Context,
     private val handler: Handler,
+    private val onFavoritesChanged: () -> Unit,
     private val onChanged: (source: String) -> Unit,
 ) {
     private companion object {
@@ -55,6 +59,11 @@ class WallpaperWatcher(
     private val observer = object : ContentObserver(handler) {
         override fun onChange(selfChange: Boolean, uri: Uri?) {
             val key = uri?.lastPathSegment ?: return
+            if (key == LockColorStore.FAVORITES_SETTING) {
+                Log.i(TAG, "Sfondo: elenco degli sfondi cambiato")
+                onFavoritesChanged()
+                return
+            }
             // Anche il passaggio tra colore adattivo e colore scelto cambia la replica.
             val relevant = key.contains("wallpaper", ignoreCase = true) || key == LockColorStore.ADAPTIVE_SETTING
             // Impostazioni che cambiano da sole a ogni disegno: non indicano un nuovo sfondo.

@@ -11,6 +11,7 @@
 
 - Con uno sfondo mai visto, la prima volta l'impaginazione è quella predefinita e i colori calcolati, finché il blocco non resta visibile ~2–4 s.
 - Con uno sblocco molto rapido (sotto ~1 s) la lettura del blocco salta e restano i valori precedenti.
+- L'app non può sapere quale sfondo hai eliminato: si accorge solo che l'elenco è cambiato mentre lo sfondo in uso è rimasto lo stesso, e allora dimentica tutti gli altri. Se elimini proprio lo sfondo in uso, per l'app è un cambio di sfondo e la sua lettura resta in memoria (al massimo 12 sfondi).
 - Le notifiche live delle app fuori dall'elenco di Samsung non compaiono nella Now Bar, come su One UI.
 - I tasti della musica sono icone Material, non le animazioni Lottie di One UI; l'onda e l'apertura delle card espanse sono ricostruite a occhio.
 - Provata solo sul Galaxy Z Flip7 SM-F766B con One UI 9.0: su altri modelli o versioni le misure e i nomi interni delle risorse potrebbero cambiare.
