@@ -366,6 +366,21 @@ Misurate sul telefono, una modifica alla volta, con la build `benchmark` salvo d
   - Dopo 3 accensioni, ~27 MB tracciati ancora allocati: `Typeface` con variazioni 9,1 MB (la cache `variedFaces`), `Paint.getTextPath` 6,3 (cache dei glifi di Skia e minikin), decodifica dello sfondo 4,0 (`CoverWallpaper`, liberato 10 s dopo l'ultimo uso), `posix_memalign` 3,9, `malloc` 1,2. In tutto passano ~190 MB, soprattutto `getTextPath` (63) e `Bitmap.copy` (50: scatti del blocco e sfocature).
   - Modifica tenuta: dopo una ricerca tra tutti i caratteri (alla prima lettura dopo l'avvio, ~300 varianti da ~20 KB) `variedFaces` tiene solo le voci del carattere scelto. `Typeface` da 9,1 a 5,8 MB; heap nativo da ~41 a ~31–36 MB; CPU per lettura invariata (179–231 ms contro 187–189).
   - Provato e annullato: limite della cache a 160 voci. Stessa memoria, ma la lettura con lo stesso carattere usa ~130 voci e i tempi (presi solo sotto heapprofd) sembravano più alti; la pulizia dopo la ricerca non tocca le voci che si riusano.
+- **Servizio a telefono aperto: lasciato attivo** (11/12/2026, domanda dell'utente: conviene disattivarlo in automatico dopo un tot di tempo, da aperto o a schermo spento?).
+  - **Cosa resta attivo da aperto:**
+    - `CoverActivity` viene chiusa (`onInnerStateChanged`);
+    - controllo dello sblocco e lettura del blocco girano solo con la FlexWindow accesa e bloccata;
+    - restano gli eventi di finestra dell'accessibilità (un `checkUnlock` per evento), l'ascoltatore delle notifiche e `WallpaperWatcher`. Quest'ultimo da aperto serve: lo sfondo della FlexWindow si cambia dallo schermo interno.
+  - **Misure** (build 0.2.0, telefono aperto e acceso, CPU da `/proc/<pid>/stat`):
+    - sulla home, quasi fermo: 10 ms in 120 s (0,008% di un core);
+    - caso peggiore, 30 aperture e chiusure della tendina in 60 s (`cmd statusbar expand-notifications`/`collapse`): 180 ms (0,3% di un core), System UI 39 s nello stesso minuto;
+    - a schermo spento: 0,03% di un core (misura del 10/12, sopra);
+    - memoria: PSS 45 MB con il processo avviato da 8 minuti (~100 MB dopo un uso vero), priorità `oom` 100. Finché il servizio di accessibilità è attivo, il sistema non chiude il processo.
+  - **Perché non si spegne:**
+    - un servizio di accessibilità che si disattiva (`disableSelf`) va riattivato a mano; al massimo si sospendono gli eventi, come fa l'interruttore generale;
+    - a schermo spento, la schermata va preparata dietro il blocco nell'istante in cui la FlexWindow si accende: con il servizio fermo tornerebbero il lampo del Now Brief e la lettura del blocco saltata;
+    - sospendere gli eventi da aperto e rimetterli alla chiusura risparmierebbe ~3 ms per cambio di finestra, qualche secondo di CPU al giorno: non fatto.
+  - **Unico costo reale:** la memoria tenuta dal processo. Svuotare le cache all'apertura renderebbe più cara la prima lettura del blocco dopo la chiusura: non provato né misurato.
 
 ## Scoperte sul telefono
 
