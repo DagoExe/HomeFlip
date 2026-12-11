@@ -307,6 +307,21 @@ In breve: Galaxy Z Flip7 **SM-F766B**, Android **17** (API 37), One UI **9.0**, 
 - **Verificato l'11/12 da adb** (telefono aperto e schermo spento): spento → `eventTypes` vuoti, preferenza `false`, nel log di sistema `Disabling component com.homefilp/.media.MediaListenerService`; acceso → eventi rimessi, `Enabling component` e ascoltatore ricollegato, il servizio rilegge lo stato dello schermo esterno.
 - **Verificato dall'utente l'11/12** sul telefono: interruttore toccato nell'app, spento → allo sblocco a telefono chiuso resta la home di One UI; riacceso → torna la nostra schermata.
 
+## Interfaccia dell'app sullo schermo interno (11/12/2026)
+
+- **Richiesta:** un aspetto "premium, come se l'avesse creata Samsung". `MainActivity` imita una pagina delle Impostazioni di One UI 9, misurata sugli screenshot di Bluetooth e Debug wireless sul telefono (schermo interno, densità 3):
+  - barra in alto alta 64 dp con il titolo a 28 dp dal bordo, 19,2 sp in grassetto;
+  - interruttore principale a pillola alta 52 dp (raggio 26 dp, margine 10 dp), "Attivato"/"Disattivato" 16 sp in grassetto; cursore disegnato a mano: pista 32×20 dp, pallino bianco da 16 dp a 2 dp dal bordo (lo `Switch` di Material3 è 52×32 dp);
+  - descrizione 13,8 sp con interlinea 22,7 sp a 28 dp dal bordo;
+  - titoletti di sezione 12,9 sp semigrassetto a 29 dp;
+  - schede con margine 10 dp e raggio 26 dp, voci di almeno 64 dp, icona a un colore da 24 dp a 21 dp dal bordo della scheda, titolo 16,6 sp, valore 11,8 sp grigio, divisori di 1 dp `#3A3A3D` rientrati di 16 dp.
+  - Dimensioni ricavate disegnando le stesse parole con One UI Sans (PIL) finché larghezza e altezza coincidevano con lo scatto.
+- **Carattere:** `/system/fonts/OneUISans-VF.ttf` con i pesi 400/600/700 (`Font(File, FontWeight)`; l'asse `wght` lo imposta Compose). Il carattere predefinito di Compose non è One UI Sans.
+- **Colori:** al buio, misurati sullo scatto: sfondo `#010101`, schede `system_neutral2_900`, titolo e "Attivato" `system_accent1_200`, cursore `system_accent1_300`, titoletti `system_accent2_300`, testo `#FCFCFF`, descrizione `#E9E9EC`, valori `#A3A3A7`; fondo dell'interruttore principale `#171512` (un grigio `#121212` tinto al 36% con `system_accent1_900`, mescolato in sRGB: il `lerp` di Compose dava `#120D07`).
+- **Due tavolozze:** One UI dà alle sue app (Impostazioni, System UI, launcher) la tavolozza Samsung e alle app di terzi quella di Google (overlay `android:SemWT_G_MonetPalette`). Con la Tavolozza colori del telefono (seme `#BEA87E`, in `Settings.Secure theme_customization_overlay_packages`) `system_accent1_200` vale `#D3C5A8` per le Impostazioni e `#F6BD63` per HomeFlip, WhatsApp e Gmail. Si vede con `adb shell cmd overlay lookup <pacchetto> android:color/system_accent1_200`. La soluzione: leggere i colori da `createPackageContext("com.android.settings", 0)`, che restituisce quella Samsung.
+- **Modalità chiara:** colori scelti a occhio, non misurati né provati sul telefono.
+- **Verificato l'11/12** sulla build release: affiancata alla pagina Bluetooth, uguale per misure, carattere e colori; l'interruttore toccato da adb spegne e riaccende (log "HomeFlip disattivato"/"attivato").
+
 ## Prestazioni (10/12/2026)
 
 Misurate sul telefono, una modifica alla volta, con la build `benchmark` salvo dove è scritto "debug".
