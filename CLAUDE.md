@@ -180,7 +180,7 @@ In breve: Galaxy Z Flip7 **SM-F766B**, Android **17** (API 37), One UI **9.0**, 
     - si apre **trascinandola** oltre 290 px;
     - il tocco mostra solo il cerchio di invito (fino a 340 px in ~420 ms);
     - trascinando, un secondo cerchio segue il dito.
-  - **Pressione lunga su orologio e widget:** sul blocco vero apre la modifica della schermata di blocco di System UI dopo lo sblocco. Un'app non può aprirla, quindi non è replicata.
+  - **Pressione lunga su orologio e widget:** sul blocco vero apre la modifica della schermata di blocco dopo lo sblocco. Un'app non può aprirla, quindi non è replicata. Indagato l'11/12/2026, quando l'utente l'ha chiesta e poi ha rinunciato (vedi "Modifica del blocco e sfondi").
   - **Batteria in carica:** fulmine, e la pillola si allarga a sinistra (x 828–907).
   - Per simulare tocchi controllare prima che il telefono sia chiuso (`dumpsys device_state`, `mCommittedState` = `CLOSED`): a telefono aperto `input -d 1` finisce sullo schermo interno.
 - **Animazione di sblocco** (richiesta dell'utente, 8/12/2026, scelta "lucchetto + respiro"; non c'è sul blocco vero, che sblocca con una dissolvenza):
@@ -310,6 +310,22 @@ In breve: Galaxy Z Flip7 **SM-F766B**, Android **17** (API 37), One UI **9.0**, 
 - **App recenti** (10/12/2026, richiesta dell'utente: col solo gesto di sistema, scorrere dal bordo basso e tenere premuto, erano difficili da aprire). Dalla nostra schermata, scorrendo in su da qualsiasi punto e **fermando il dito** prima di rilasciare (salito di almeno 40 px, fermo entro 14 px per 300 ms) i contenuti si rimpiccioliscono all'88% con una vibrazione; al rilascio `CoverWatcherService.openRecents()` chiama `GLOBAL_ACTION_RECENTS`, che apre `RecentsActivity` del launcher **sulla FlexWindow**. Se il dito riparte prima del rilascio, si torna all'elenco app. Prima, uno scorrimento in su lento con pausa apriva l'elenco app.
   - Il sistema aprirebbe le recenti anche sopra il blocco (successo con `debug.SHOW --ez locked true`): `openRecents` non fa nulla se il telefono è bloccato.
   - Verificato il 10/12 con `input -d 1 motionevent` (telefono chiuso e sbloccato): pausa → recenti; pausa e poi ancora su → elenco app; scorrimento rapido → elenco app; Home dalle recenti → la nostra schermata (`RecentsActivity` seguita dalla home, vedi "gesto Home"). Non provato col dito dall'utente.
+
+## Modifica del blocco e sfondi: non replicabile (11/12/2026)
+
+- **Richiesta:** portare nella nostra schermata la scelta degli sfondi che il blocco vero apre con la pressione lunga e lo sblocco; poi rifarla da zero con anteprime ed elenchi di Samsung. **Annullata dall'utente** dopo l'indagine: nessun codice scritto, limite segnalato in `docs/limiti.md`.
+- **Cosa fa il blocco vero:** `SubLockGestureDetector: onLongPressed` → `SubLauncherTransformer:Lock changeMode: Edit` → `isBouncerRequired Edit`, `requestBouncer`. Dopo lo sblocco (`keepLockScreenAfterUnlock=true`) entra in `PresentMode.Edit` **dentro `SubScreenLockWindow`**. Mostra: freccia indietro, schede impilate dei profili con il "−" per toglierle, barretta in basso.
+- **Chi entra in `PresentMode.Edit`** (bytecode dell'APK AOD, `sget-object PresentMode.Edit`): solo i gesti sul blocco (`onLongPress`, il pizzico `onScaleEnd`) e `SubLauncherSettingsMainActivity`. Nessun broadcast o intent per aprirla da fuori.
+- **Pagina di Samsung apribile:** `am start --display 1 -a com.samsung.android.app.aodservice.intent.action.SUB_LAUNCHER_SETTING_INTERNAL` apre `SubLauncherSettingsMainActivity_FullScreen` (esportata, senza permessi). È la pagina "Schermo esterno" delle Impostazioni, con in cima lo stesso carosello. Si vede bene sulla FlexWindow a telefono chiuso e sbloccato (se è bloccato resta dietro il blocco). Scorrere il carosello non ha cambiato lo sfondo; Indietro riporta alla nostra schermata. L'alias `_Default` del manifest qui non esiste. `CoverScreenConditionalLauncherActivity` rimanda alla stessa pagina.
+- **Dati dei profili chiusi:**
+  - li tiene DressRoom (`com.samsung.android.app.dressroom`, uid 1000), e System UI e AOD li chiedono con `call` (`profile_method_get_favorite_list`, `profile_method_get_favorite_sorted_id_list`, which 17; 9 profili sul telefono);
+  - `DressRoomProvider` chiede `WRITE_SECURE_SETTINGS`, ma `call` passa anche da `RestrictionManagerImpl.isCallerAllowed`, che accetta solo chiamanti con la firma di `android` e rifiuta esplicitamente `com.android.shell` ("call: restricted call");
+  - `DressRoomGtsProvider` (GTS, categoria `COVER_SCREEN`) esporterebbe solo lo sfondo attuale per il backup, e dalla shell risponde `null`;
+  - i provider dell'AOD (`SUB_LAUNCHER_PROVIDER`, `SUB_SCREEN_PROVIDER`, `ACCESS_LOCK_SCREEN_DATA`, `AOD_PROVIDER`, `LOCK_PROVIDER`) e di DressRoom (`SHOW_MY_WALLPAPERS_PREVIEW`, `clock_provider`) sono `signature|privileged`;
+  - nelle impostazioni leggibili ci sono solo `favorite_list_changed` e `favorite_list_initialized`.
+- **Alternative scartate:**
+  - **carosello nostro** con anteprime disegnate da `LockReplica`: l'elenco conterrebbe solo gli sfondi già visti dall'app, e scegliere non cambierebbe il profilo. Per cambiare almeno lo sfondo si potrebbe provare `WallpaperManager` con which 17, ma non è provato; orologio e colori non seguirebbero;
+  - **aprire la pagina di Samsung** con la pressione lunga: funziona, ma ha l'aspetto delle Impostazioni.
 
 ## Interruttore generale (11/12/2026)
 

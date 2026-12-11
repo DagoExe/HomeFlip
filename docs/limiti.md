@@ -5,7 +5,7 @@
 - **Diventare la home della FlexWindow:** HomeFlip si apre sopra `SubHomeActivity` e la riapre dopo il gesto Home.
 - **Leggere direttamente i dati di One UI:** colore scelto per l'orologio, condizione del meteo, ordine della Now Bar del blocco, impostazione "Notifiche live" delle altre app stanno dietro provider protetti o nei log di sistema. Per questo l'app **fotografa il blocco** e ne ricava ciò che serve.
 - **Mostrare la barra di stato vera:** sulla FlexWindow Samsung la disegna dentro le sue finestre; HomeFlip la ridisegna.
-- **Aprire la modifica della schermata di blocco** con la pressione lunga.
+- **Aprire la modifica della schermata di blocco** con la pressione lunga, cioè il carosello per scegliere gli sfondi della FlexWindow. È una modalità della finestra del blocco di System UI, che nessuna app può aprire. Non si può nemmeno rifarla da zero: l'elenco dei profili, le loro anteprime e il cambio di profilo stanno nell'app degli sfondi di Samsung (DressRoom), che risponde solo alle app firmate come il sistema. Per cambiare sfondo si usa la pressione lunga sul blocco vero, oppure Impostazioni → Schermo esterno.
 
 ## Comportamenti da sapere
 
