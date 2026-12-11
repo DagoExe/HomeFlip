@@ -38,6 +38,16 @@ In alternativa la build legge le variabili d'ambiente `HOMEFILP_STORE_FILE`, `HO
 
 Conserva chiave e password: gli aggiornamenti di un'app firmata si installano solo con la stessa chiave.
 
+## Numeri di versione
+
+`versionName` è `MAJOR.MINOR.PATCH`, il tag è `vMAJOR.MINOR.PATCH`:
+
+- **MAJOR**: l'aggiornamento chiede di rifare qualcosa (reinstallare, concedere di nuovo i permessi o ripetere i comandi adb) o toglie il supporto a un telefono o a una versione di One UI. Finché la versione è 0.x, questi cambiamenti alzano MINOR e sono segnalati in cima alle note;
+- **MINOR**: funzioni nuove o cambiate;
+- **PATCH**: correzioni, prestazioni, ritocchi grafici.
+
+`versionCode` sale di 1 a ogni release. Un tag pubblicato non viene mai spostato: una release sbagliata si corregge con una nuova.
+
 ## Pubblicare una release su GitHub
 
 ### A mano

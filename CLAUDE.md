@@ -7,7 +7,7 @@ App Android che **emula la schermata di blocco** del Galaxy Z Flip, per riavere 
 - Esiste lo scheletro (Kotlin + Compose, `com.homefilp`): dopo lo sblocco a telefono chiuso si apre `CoverActivity` sulla FlexWindow, con orologio e Now Bar della musica (verificato dall'utente il 7/12/2026).
 - **Icona** (10/12/2026): adattiva e vettoriale, in `res/drawable/ic_launcher_background|foreground|monochrome.xml` e `res/mipmap-anydpi/`. Il Flip chiuso visto dalla FlexWindow: orologio "10", data, Now Bar e le due fotocamere in basso a destra, su sfumatura azzurro → lilla. Il livello `monochrome` serve per le icone a tema.
 - Build: `$env:JAVA_HOME="C:\Program Files\Android\Android Studio\jbr"; .\gradlew.bat assembleDebug`, poi `adb install -r app\build\outputs\apk\debug\app-debug.apk`.
-- Build di release firmata: copiare `keystore.properties.example` in `keystore.properties` (non pubblicato) e compilare `assembleRelease`; senza, l'APK di release esce non firmato. Release su GitHub: vedi `docs/release.md`.
+- Build di release firmata: copiare `keystore.properties.example` in `keystore.properties` (non pubblicato) e compilare `assembleRelease`; senza, l'APK di release esce non firmato. Release su GitHub: vedi `docs/build-e-release.md` e "Versioni e release" più sotto.
 - Build per le misure di prestazioni: `assembleBenchmark` (come la release, non debuggable, firmata con la chiave di debug: si installa sopra la debug e conserva permessi e impostazioni; `profileable` per la shell). Non ha i comandi di debug (`DUMP`, `SHOW`, `SHOT`).
 
 ## Telefono di sviluppo
@@ -397,13 +397,23 @@ Misurate sul telefono, una modifica alla volta, con la build `benchmark` salvo d
 
 ## Versioni e release
 
-- **Numero di versione** in `app/build.gradle.kts`:
-  - `versionName` `MAJOR.MINOR.PATCH`: finché è 0.x, MINOR per funzioni nuove, PATCH per sole correzioni. 1.0.0 quando l'utente la considera completa;
-  - `versionCode` +1 a ogni release pubblicata, mai riusato.
+- **Regola di versionamento** (11/12/2026, richiesta dell'utente). Il numero sta in `app/build.gradle.kts`: `versionName` `MAJOR.MINOR.PATCH`, senza suffissi.
+  - **Quale numero sale:** si guarda cosa cambia per chi usa l'app dall'ultimo tag (`git log vX.Y.Z..HEAD`) e vale il cambiamento più grande.
+    - **MAJOR:** l'aggiornamento obbliga l'utente a rifare qualcosa: reinstallare (chiave o pacchetto cambiati), concedere di nuovo permessi o ripetere i comandi adb, perdere impostazioni o letture salvate, oppure un telefono o una versione di One UI non è più supportata. Finché si è a 0.x questi cambiamenti alzano MINOR e vanno in cima alle note.
+    - **MINOR** (PATCH torna a 0): una funzione nuova o cambiata che si vede (schermata, gesto, card della Now Bar, impostazione, pagina dell'app), uno stile del blocco riconosciuto in più, un permesso o un comando adb nuovo ma facoltativo.
+    - **PATCH:** correzioni di difetti, misure, colori o posizioni più vicini al blocco vero, prestazioni e memoria, ritocchi grafici senza funzioni nuove.
+    - **Nessuna release:** commit che toccano solo documentazione, CLAUDE.md, workflow, comandi di debug o la build debug.
+  - **1.0.0:** solo quando l'utente dichiara l'app completa; da lì MAJOR segue la regola sopra.
+  - **`versionCode`:** +1 a ogni release pubblicata, mai riusato né abbassato (Android non installa un `versionCode` più basso sopra uno più alto).
+  - **Tag:** `vX.Y.Z`, uguale a `versionName` (il workflow ne ricava i nomi degli APK), sul commit "Versione X.Y.Z", che cambia solo il numero. Un tag pubblicato non si sposta né si cancella: se una release è sbagliata se ne pubblica una nuova, di solito PATCH.
+  - **Niente pre-release con tag** (`-beta` ecc.): ogni tag `v*` crea una release pubblica. Per far provare una build prima si usa l'avvio manuale del workflow (vedi sotto) o l'APK locale.
+  - **Quando:** solo su richiesta dell'utente. Claude propone il numero elencando i commit dall'ultimo tag e dicendo quale regola si applica; tag e push dopo il sì dell'utente.
 - **Rilasciare una versione:**
-  1. aggiornare `versionName` e `versionCode`, commit "Versione X.Y.Z";
-  2. tag `vX.Y.Z` sul commit e push del tag (`git tag vX.Y.Z`, `git push origin vX.Y.Z`);
-  3. GitHub Actions (`.github/workflows/build.yml`) compila debug, benchmark e release firmata e crea la release `HomeFlip X.Y.Z` con le note generate. Se la release esiste già (creata a mano con `gh release create`), il workflow non la tocca.
+  1. `git status` pulito, `main` allineato con `origin/main`;
+  2. aggiornare `versionName` e `versionCode`, commit "Versione X.Y.Z", push di `main`;
+  3. tag `vX.Y.Z` sul commit e push del tag (`git tag vX.Y.Z`, `git push origin vX.Y.Z`);
+  4. GitHub Actions (`.github/workflows/build.yml`) compila debug, benchmark e release firmata e crea la release `HomeFlip X.Y.Z` con le note generate. Se la release esiste già (creata a mano con `gh release create`), il workflow non la tocca;
+  5. **note in italiano**: le note generate da GitHub, con i commit diretti su `main`, hanno solo il link al confronto. Sezioni, solo quelle che servono: "Da fare dopo l'aggiornamento" (permessi, comandi adb, reinstallazione), "Novità", "Correzioni", "Prestazioni". Si scrivono in un file nello scratchpad (non nel repository) e si applicano con `gh release edit vX.Y.Z --repo DagoExe/HomeFlip --notes-file <file>`.
 - **APK nella release:** `HomeFlip-X.Y.Z-benchmark.apk` (uso quotidiano), `-debug.apk`, `-release.apk`.
 - **Firme:**
   - release: chiave `..\chiavi\homefilp-release.jks` (cartella `chiavi` accanto a quella del progetto) (alias `homefilp`, certificato `CN=HomeFlip, O=DagoExe`, SHA-256 `2f391878…fcfe21`), fuori dal repository. La password la conosce solo l'utente: sta in `keystore.properties` (locale) e nei secrets `HOMEFILP_*` di GitHub. Non leggerla né stamparla;
