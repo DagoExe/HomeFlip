@@ -2,14 +2,14 @@
 
 App Android che riporta sullo **schermo esterno (FlexWindow) del Galaxy Z Flip7** lo stile di **One UI 8**, su un telefono che oggi ha One UI 9.
 
-Quando sblocchi il telefono chiuso, al posto del Now Brief compare la schermata di HomeFlip: una **copia fedele della schermata di blocco** della FlexWindow (orologio, data, meteo, barra di stato, widget, scorciatoia della fotocamera) con la **Now Bar** di One UI 8 per musica, timer, navigazione di Google Maps e attività in corso.
+Quando sblocchi il telefono chiuso, al posto del Now Brief compare la schermata di HomeFlip: una **copia fedele della schermata di blocco** della FlexWindow (orologio, data, meteo, barra di stato, widget, scorciatoia della fotocamera) con la **Now Bar** di One UI 8 per musica, timer, navigazione di Google Maps, chiamate e attività in corso.
 
 > Il nome del pacchetto e della cartella del progetto è `com.homefilp` / `HomeFilp`.
 
 ## Cosa fa
 
 - **Replica del blocco vero.** Carattere, dimensione, peso, colori e impaginazione dell'orologio vengono **letti dalla schermata di blocco** a ogni accensione (screenshot del servizio di accessibilità) e ridisegnati uguali: qualsiasi carattere dell'orologio, colori adattivi o fissi, testo "a vetro" di One UI 9, orologio su due righe, data breve con meteo.
-- **Now Bar.** Card della musica (copertina, colori, onda, tasti), timer e cronometro dell'Orologio, navigazione di Maps e "notifiche live" di Samsung; pila di card scambiabili con lo swipe e versioni espanse.
+- **Now Bar.** Card della musica (copertina, colori, onda, tasti), timer e cronometro dell'Orologio, navigazione di Maps, chiamate in corso e "notifiche live" di Samsung; pila di card scambiabili con lo swipe e versioni espanse.
 - **Barra di stato** ridisegnata: icone delle notifiche con le regole di System UI (massimo 3, icone a colori), batteria, risparmio energetico.
 - **Gesti** come sul blocco vero: scorrimento per chiudere, doppio tocco per spegnere, pannello rapido dal bordo alto, fotocamera trascinando, elenco app e app recenti scorrendo in su.
 - **Sblocco senza lampi**: la schermata è già pronta dietro il blocco e compare con un'animazione del lucchetto.

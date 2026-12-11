@@ -33,10 +33,11 @@ Le letture sono ricordate per sfondo (fino a 12): cambiando sfondo la schermata 
 | Musica | copertina, "titolo • artista" che scorre, tre tasti, onda colorata mentre suona; sparisce ~60 s dopo la pausa |
 | Timer / cronometro | icona, cronometro grande, Pausa |
 | Google Maps | distanza, via, freccia della svolta |
+| Chiamate | icona dell'app, nome che scorre se non entra, durata della chiamata in corso; per ogni app che pubblica la chiamata in stile `CallStyle` (Telefono, app di messaggistica) |
 | Attività in corso | notifiche live di Samsung e notifiche in evidenza di Android 16; layout pronti per la FlexWindow applicati come sono |
 
 - Con più card: **pila** come in One UI, swipe in su per mandare in fondo quella davanti.
-- **Tocco:** card espansa (a tutto schermo per la musica, con barra di avanzamento, tempi e uscita audio).
+- **Tocco:** card espansa (a tutto schermo per la musica, con barra di avanzamento, tempi e uscita audio). La card della chiamata invece apre la schermata della chiamata sulla FlexWindow, come su One UI.
 
 ## Gesti
 

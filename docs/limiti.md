@@ -17,5 +17,6 @@
 
 ## Non ancora provato
 
-- Attività in corso di altre app (Uber, chiamate, registratore).
+- Attività in corso di altre app (Uber, registratore).
+- Chiamate in arrivo (sulla FlexWindow le copre la schermata della chiamata di Samsung) e chiamate di app diverse dal Telefono di Samsung, per esempio WhatsApp.
 - Card con un'app autorizzata alle notifiche live dopo il filtro `isOngoingActivityTurnedOn`.

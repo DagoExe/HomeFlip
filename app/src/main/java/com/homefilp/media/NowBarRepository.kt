@@ -76,7 +76,26 @@ data class OngoingCard(
     /** Tutte le azioni della notifica: nella card espansa, a tutta larghezza (timer: Annulla, Pausa). */
     val allActions: List<Notification.Action>,
     val intent: PendingIntent?,
-)
+    /**
+     * Chiamata (`Notification.CallStyle`): `android.callType`, 1 in arrivo, 2 in corso, 3 filtro
+     * chiamate; 0 se non è una chiamata. Il sublauncher usa la card della chiamata
+     * (`SubLauncherNowBarCallCardView`) per 1 e 2, quella normale per gli altri.
+     */
+    val callType: Int = 0,
+    /**
+     * `nowbarCallChronometerWithText`: nella card della chiamata in corso il testo secondario resta
+     * accanto al cronometro; senza, il cronometro lo sostituisce.
+     */
+    val callChronometerWithText: Boolean = false,
+) {
+    /** Si disegna con la card della chiamata (chiamata in arrivo o in corso). */
+    val isCallCard: Boolean get() = callType == CALL_INCOMING || callType == CALL_ONGOING
+
+    companion object {
+        const val CALL_INCOMING = 1
+        const val CALL_ONGOING = 2
+    }
+}
 
 /** Le attività in corso da mostrare nella Now Bar, nell'ordine della tendina. Le aggiorna [MediaListenerService]. */
 object NowBarRepository {
@@ -156,10 +175,21 @@ object NowBarRepository {
         if (sbn.packageName == "com.android.systemui" && n.channelId == "MediaOngoingActivity") return false
         if (n.extras.getString(Notification.EXTRA_TEMPLATE) == Notification.MediaStyle::class.java.name) return false
         if (n.extras.containsKey(Notification.EXTRA_MEDIA_SESSION)) return false
-        if (!n.extras.containsKey(KEY_STYLE) && (n.flags and FLAG_PROMOTED_ONGOING) == 0) return false
+        if (!n.extras.containsKey(KEY_STYLE) && (n.flags and FLAG_PROMOTED_ONGOING) == 0 && !isCall(n)) return false
         if (n.extras.getInt(KEY_STYLE, -1) > 1) return false
+        // Le chiamate compaiono anche senza "Notifiche live": l'app Telefono non le ha
+        // (`allowOngoingActivity` assente) e la card vera c'è (verificato l'11/12/2026).
+        if (isCall(n)) return true
         return liveAllowed(sbn, ranking) != false
     }
+
+    /**
+     * Notifica di una chiamata. System UI (`OngoingActivityDataHelper.isOnlyShownNowbar`) mette nella
+     * Now Bar ogni notifica `Notification.CallStyle`, di qualsiasi app, anche senza gli extra Samsung:
+     * l'app Telefono (`com.samsung.android.incallui`) aggiunge solo `nowbarCallChronometerWithText`.
+     */
+    private fun isCall(n: Notification): Boolean =
+        n.extras.getString(Notification.EXTRA_TEMPLATE) == Notification.CallStyle::class.java.name
 
     private val turnedOn: java.lang.reflect.Method? by lazy {
         try {
@@ -204,6 +234,11 @@ object NowBarRepository {
         // card vera non ha la barra. Quelli standard valgono solo per le notifiche in evidenza senza stile.
         val samsung = e.containsKey(KEY_STYLE)
         val progressMax = int(e, "progressMax") ?: if (samsung) 0 else e.getInt(Notification.EXTRA_PROGRESS_MAX, 0)
+        // Chiamata: System UI passa `android.callType` e il `when` della notifica (`nowbar_key_when`);
+        // la card della chiamata colora cerchio e alone con il `color` della notifica (`cardIconBg`).
+        val callType = if (isCall(n)) e.getInt(EXTRA_CALL_TYPE, 0) else 0
+        val callCard = callType == OngoingCard.CALL_INCOMING || callType == OngoingCard.CALL_ONGOING
+        val onlyAppIcon = e.getBundle(PREFIX + "nowbarExtraData")?.getBoolean("nowbar_key_only_app_icon") == true
         return OngoingCard(
             key = sbn.key,
             packageName = sbn.packageName,
@@ -212,20 +247,27 @@ object NowBarRepository {
             style = e.getInt(KEY_STYLE, -1),
             icon = icon,
             iconBitmap = bitmap(e, "nowbarIcon") ?: bitmap(e, "chipIcon"),
-            iconBackground = if ((n.flags and FLAG_PROMOTED_ONGOING) != 0) {
-                n.color.takeIf { it != 0 } ?: defaultChipColor
-            } else {
-                int(e, "chipBgColor") ?: 0
+            iconBackground = when {
+                callCard -> n.color
+                (n.flags and FLAG_PROMOTED_ONGOING) != 0 -> n.color.takeIf { it != 0 } ?: defaultChipColor
+                else -> int(e, "chipBgColor") ?: 0
             },
-            appIcon = showAppIcons && !e.getBoolean("android.showSmallIcon"),
-            glow = int(e, "chipBgColor"),
+            // La card della chiamata (`SubLauncherNowBarCallCardView.S`) mostra l'icona dell'app anche
+            // se l'app lo chiede con `nowbar_key_only_app_icon`.
+            appIcon = (showAppIcons && !e.getBoolean("android.showSmallIcon")) || (callCard && onlyAppIcon),
+            glow = if (callCard) n.color.takeIf { it != 0 } else int(e, "chipBgColor"),
             sideIcon = icon(e, "nowbarIcon"),
             background = int(e, "bgColor"),
             primary = text(e, "nowbarPrimaryInfo") ?: text(e, "primaryInfo")
                 ?: e.getCharSequence(Notification.EXTRA_TITLE),
             secondary = text(e, "nowbarSecondaryInfo") ?: text(e, "secondaryInfo")
                 ?: e.getCharSequence(Notification.EXTRA_TEXT),
-            chronometerBase = if (showChronometer) n.`when` else null,
+            // Il cronometro della chiamata parte dal `when` della notifica, solo per la chiamata in corso.
+            chronometerBase = when {
+                callCard -> n.`when`.takeIf { callType == OngoingCard.CALL_ONGOING && it > 0 }
+                showChronometer -> n.`when`
+                else -> null
+            },
             chronometerCountDown = e.getBoolean(Notification.EXTRA_CHRONOMETER_COUNT_DOWN),
             progress = int(e, "progress") ?: e.getInt(Notification.EXTRA_PROGRESS, 0),
             progressMax = progressMax,
@@ -235,11 +277,17 @@ object NowBarRepository {
             nowBarView = remoteViews(e, "nowbarRemoteView"),
             chronometerView = remoteViews(e, "chronometerRemoteView"),
             // Il timer ha [Annulla, Pausa] con `actionPrimarySet` 1 e la card vera mostra Pausa: le ultime.
-            actions = n.actions.orEmpty().takeLast(int(e, "actionPrimarySet") ?: 0),
+            // La card chiusa della chiamata non ha tasti (`sub_launcher_nowbar_call_layout`).
+            actions = if (callCard) emptyList() else n.actions.orEmpty().takeLast(int(e, "actionPrimarySet") ?: 0),
             allActions = n.actions.orEmpty().toList(),
             intent = pendingIntent(e, "nowbarPendingIntentOnSubScreen") ?: n.contentIntent,
+            callType = callType,
+            callChronometerWithText = e.getBoolean(PREFIX + "nowbarCallChronometerWithText"),
         )
     }
+
+    /** `Notification.EXTRA_CALL_TYPE`, scritto da `CallStyle`. */
+    private const val EXTRA_CALL_TYPE = "android.callType"
 
     private fun raw(e: Bundle, name: String): Any? =
         @Suppress("DEPRECATION") e.get(PREFIX + name)
@@ -260,7 +308,10 @@ object NowBarRepository {
     /** Scrive nel log tutti gli extra della Now Bar di una notifica, per studiare le app nuove. */
     private fun logOnce(sbn: StatusBarNotification) {
         val e = sbn.notification.extras
-        val keys = e.keySet().filter { it.startsWith(PREFIX) }.sorted()
+        // Delle chiamate solo tipo e stile: nome e numero di chi chiama non vanno nel log.
+        val keys = e.keySet().filter {
+            it.startsWith(PREFIX) || it == EXTRA_CALL_TYPE || it == "android.callChipBg" || it == Notification.EXTRA_TEMPLATE
+        }.sorted()
         val summary = keys.joinToString { k ->
             val v = @Suppress("DEPRECATION") e.get(k)
             "${k.removePrefix(PREFIX)}=${describe(v)}"

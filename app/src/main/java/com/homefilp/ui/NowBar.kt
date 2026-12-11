@@ -725,7 +725,12 @@ private fun OngoingCardView(
     onClick: () -> Unit,
 ) {
     val background = card.background?.let { Color(it) } ?: palette.ongoingBackground
-    val glow = card.glow?.let { Color(it) }
+    // Sulla card della chiamata l'alone vero è il `color` della notifica schiarito verso il bianco e
+    // un po' più intenso (misurato sul verde dell'app Telefono, #11A85F, in due scatti).
+    val glow = card.glow?.let {
+        Color(if (card.isCallCard) ColorUtils.blendARGB(it, android.graphics.Color.WHITE, CallGlowWhite) else it)
+    }
+    val glowAlpha = if (card.isCallCard) CallGlowAlpha else OngoingGlowAlpha
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -737,7 +742,7 @@ private fun OngoingCardView(
                 val radius = OngoingGlowRadius.toPx()
                 scale(1f, OngoingGlowStretchY, pivot = center) {
                     drawCircle(
-                        Brush.radialGradient(listOf(glow.copy(alpha = 0.4f), glow.copy(alpha = 0f)), center, radius),
+                        Brush.radialGradient(listOf(glow.copy(alpha = glowAlpha), glow.copy(alpha = 0f)), center, radius),
                         radius,
                         center,
                     )
@@ -748,8 +753,13 @@ private fun OngoingCardView(
     ) {
         if (contentAlpha <= 0.01f) return@Box
         Box(Modifier.fillMaxSize().graphicsLayer { alpha = contentAlpha }) {
-            val remote = card.subScreenView ?: card.nowBarView
+            // La card della chiamata usa solo il layout per la FlexWindow (`getOngoingNowbarViewOnSubScreen`).
+            val remote = if (card.isCallCard) card.subScreenView else card.subScreenView ?: card.nowBarView
             if (remote != null && RemoteCard(remote, Modifier.fillMaxSize().padding(horizontal = dims.padSide))) return@Box
+            if (card.isCallCard) {
+                CallCardContent(card, dims, palette)
+                return@Box
+            }
             Row(
                 modifier = Modifier
                     .fillMaxSize()
@@ -811,6 +821,76 @@ private fun OngoingCardView(
         }
     }
 }
+
+/**
+ * Contenuto della card di una chiamata in arrivo o in corso, come `sub_launcher_nowbar_call_layout`
+ * e `SubLauncherNowBarCallCardView.R` del sublauncher:
+ * - icona come le altre attività (cerchio col `color` della notifica, o l'icona dell'app);
+ * - in alto il nome (`nowbarPrimaryInfo`, `primaryInfo` o il titolo), 14 sp semigrassetto, su una
+ *   riga che scorre una volta dopo 1 s se non entra;
+ * - sotto, per la chiamata in corso, il cronometro dal `when` della notifica, nel colore e nella
+ *   dimensione del testo secondario, e a 6 dp il testo secondario solo con
+ *   `nowbarCallChronometerWithText`; altrimenti (chiamata in arrivo) solo il testo secondario.
+ * Niente tasti.
+ */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun CallCardContent(card: OngoingCard, dims: NowBarDims, palette: NowBarPalette) {
+    Row(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(horizontal = dims.padSide),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        OngoingIcon(card, dims, palette)
+        Spacer(Modifier.width(dims.iconMarginEnd))
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.Center) {
+            card.primary?.toString()?.takeIf { it.isNotBlank() }?.let {
+                Text(
+                    text = it,
+                    style = TextStyle(color = palette.mainText, fontSize = dims.mainText.sp, fontFamily = oneUiSans(600)),
+                    maxLines = 1,
+                    softWrap = false,
+                    modifier = Modifier
+                        .offset(y = CallNameShift)
+                        .basicMarquee(iterations = 1, initialDelayMillis = 1000),
+                )
+            }
+            val base = card.chronometerBase
+            val secondary = card.secondary?.toString()?.takeIf { it.isNotBlank() }
+                ?.takeIf { base == null || card.callChronometerWithText }
+            if (base != null || secondary != null) {
+                val subStyle = TextStyle(color = palette.subText, fontSize = dims.subText.sp, fontFamily = oneUiSans(400))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    if (base != null) {
+                        Text(
+                            text = chronometerText(base, countDown = false),
+                            style = subStyle,
+                            maxLines = 1,
+                            modifier = Modifier.padding(end = CallChronometerGap),
+                        )
+                    }
+                    secondary?.let {
+                        Text(text = it, style = subStyle, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** Tra cronometro e testo secondario della chiamata: `now_bar_card_item_sub_text_margin`. */
+private val CallChronometerGap = 6.dp
+
+/** Sul blocco vero il nome sta 2 px più in alto che con i nostri testi impilati. */
+private val CallNameShift = (-0.85).dp
+
+/** Alone delle attività: opacità al centro (timer). */
+private const val OngoingGlowAlpha = 0.4f
+
+/** Alone della chiamata: `color` della notifica mescolato al 15% col bianco, opacità 0,44. */
+private const val CallGlowWhite = 0.15f
+private const val CallGlowAlpha = 0.44f
 
 /** Alone del colore dell'app attorno all'icona: raggio orizzontale e allungamento verticale. */
 private val OngoingGlowRadius = 67.dp

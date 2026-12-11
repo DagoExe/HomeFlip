@@ -330,7 +330,11 @@ fun CoverScreen(
             NowBar(
                 entries = entries,
                 onMediaClick = { musicExpanded = true },
-                onOngoingClick = { expandedKey = it.key },
+                // Il tocco sulla card della chiamata non la espande: apre la schermata della chiamata
+                // sulla FlexWindow, come sul blocco vero (verificato l'11/12/2026).
+                onOngoingClick = { card ->
+                    if (card.isCallCard) card.intent?.let(onOpenIntent) else expandedKey = card.key
+                },
                 modifier = Modifier
                     .align(Alignment.BottomStart)
                     .graphicsLayer { alpha = 1f - expandedAlpha },
