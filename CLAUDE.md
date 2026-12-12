@@ -8,7 +8,7 @@ App Android che **emula la schermata di blocco** del Galaxy Z Flip, per riavere 
 - **Icona** (10/12/2026): adattiva e vettoriale, in `res/drawable/ic_launcher_background|foreground|monochrome.xml` e `res/mipmap-anydpi/`. Il Flip chiuso visto dalla FlexWindow: orologio "10", data, Now Bar e le due fotocamere in basso a destra, su sfumatura azzurro → lilla. Il livello `monochrome` serve per le icone a tema.
 - Build: `$env:JAVA_HOME="C:\Program Files\Android\Android Studio\jbr"; .\gradlew.bat assembleDebug`, poi `adb install -r app\build\outputs\apk\debug\app-debug.apk`.
 - Build di release firmata: copiare `keystore.properties.example` in `keystore.properties` (non pubblicato) e compilare `assembleRelease`; senza, l'APK di release esce non firmato. Release su GitHub: vedi `docs/build-e-release.md` e "Versioni e release" più sotto.
-- **Sul telefono c'è la release firmata** (dall'11/12/2026 la 0.3.0 di GitHub): debug e benchmark hanno un'altra firma e `adb install -r` fallisce con `INSTALL_FAILED_UPDATE_INCOMPATIBLE` (controllare l'esito: con `| tail -1` l'errore non si vede). Per provare senza perdere permessi e impostazioni si installa sopra `assembleRelease` firmata con `keystore.properties`, che però non ha i comandi di debug; disinstallare per tornare alla debug cancella permessi, accessibilità e letture salvate.
+- **Sul telefono c'è la release firmata** (dall'11/12/2026 la 0.3.0 di GitHub; dal 12/12 una `assembleRelease` locale con la correzione della batteria, ancora numerata 0.3.0): debug e benchmark hanno un'altra firma e `adb install -r` fallisce con `INSTALL_FAILED_UPDATE_INCOMPATIBLE` (controllare l'esito: con `| tail -1` l'errore non si vede). Per provare senza perdere permessi e impostazioni si installa sopra `assembleRelease` firmata con `keystore.properties`, che però non ha i comandi di debug; disinstallare per tornare alla debug cancella permessi, accessibilità e letture salvate.
 - Build per le misure di prestazioni: `assembleBenchmark` (come la release, non debuggable, firmata con la chiave di debug: si installa sopra la debug e conserva permessi e impostazioni; `profileable` per la shell). Non ha i comandi di debug (`DUMP`, `SHOW`, `SHOT`).
 
 ## Telefono di sviluppo
@@ -174,6 +174,14 @@ In breve: Galaxy Z Flip7 **SM-F766B**, Android **17** (API 37), One UI **9.0**, 
     - **Verificato il 10/12** con la notifica di prova (`... debug.ONGOING ... --es kind icon-red|icon-white|icon-opaque|icon-app`, tag `homefilp-status-probe`, che la nostra barra mostra solo nella build debug; serve `pm grant com.homefilp android.permission.POST_NOTIFICATIONS`): bitmap colorata a colori, bitmap bianca con trasparenza tinta, bitmap grigia piena **non** tinta (nessun pixel trasparente), icona adattiva dell'app col suo livello monocromatico tinto; uguali al blocco vero. L'icona adattiva da noi è appena più sfumata (passa da una bitmap di 37 px). Con TikTok vero non provato: non c'erano sue notifiche.
     - **Costo** (build `benchmark`, 10/12): il controllo dei colori 0,04 ms per aggiornamento delle icone (l'aggiornamento intero ~5 ms, quasi tutto per caricare le icone). Lasciato com'è.
   - a destra la batteria a pillola semitrasparente, letta da `ACTION_BATTERY_CHANGED`;
+  - **impaginazione della pillola** (12/12/2026, issue #1 su GitHub: al 100% le cifre erano tagliate, perché stavano in un'area fissa di 50 px e "100" andava a capo). Misurata sul blocco vero simulando livello e stato con `dumpsys battery set level|status|ac`, `dumpsys battery unplug` e `settings put global low_power 1` (poi `dumpsys battery reset` e `low_power 0`):
+    - la pillola finisce a x 907,5, è larga almeno 64,5 px;
+    - **senza icona** le cifre sono centrate a x 875,25, anche "100" (852–898);
+    - **con fulmine o foglia** le cifre finiscono a x≈893,3, il disegno dell'icona 5,2 px prima e la pillola parte 27 px (fulmine) o 28,5 px (foglia) prima della fine dell'icona: con "100" da x 810, con due cifre da ~826, con una cifra resta a 843;
+    - **cifre:** One UI Sans peso 600 a 29 px (prima 700 a 30, 1–3 px più larghe), misurate dalla larghezza di "5", "11", "60", "99" e "100";
+    - **non replicato:** con "11" e un'icona il blocco vero lascia le cifre più a sinistra (pillola da 827 invece che da 832); con una batteria quasi scarica (5% e 11%, non in carica) la parte carica è arancione, da noi grigia (soglia non misurata);
+    - `cmd power set-mode 1` non sempre attiva il risparmio (si spegne da solo cambiando il livello simulato, `mSettingBatterySaverStickyAutoDisableEnabled`); `settings put global low_power 1` sì.
+    - **Verificato il 12/12** (release firmata): 100%, 60%, 5% e 11% senza icona, in carica e con la foglia; 100% con la foglia uguale al blocco vero entro 1–2 px.
   - colori chiari o scuri come sul blocco vero (vedi "Stili del blocco").
   - Il lucchetto al centro non c'è, perché la nostra schermata compare da sbloccato.
 - **Sfocatura dei widget:** la sfocatura di sistema tra finestre è spenta sul telefono (`mBlurEnabled=false`). `CoverWallpaper` legge lo sfondo della FlexWindow con `WallpaperManager.getDrawable(17)` (948×1048), lo sfoca da sé (gaussiana ~45 px, `blurSmall`). Ogni widget e il cerchio della fotocamera ne disegnano la parte che hanno sotto, con il tono misurato (`LockLayout.Tone`, un `ColorFilter`). Il tono predefinito è quello dello sfondo scuro: ×0,68/0,69/0,72 +8/9/9. Leggere lo sfondo richiede l'accesso a tutti i file: `adb shell appops set --uid com.homefilp MANAGE_EXTERNAL_STORAGE allow`. Senza questo permesso i widget tornano a uno sfondo scuro pieno. Esiste anche la sfocatura privata di Samsung (`android.view.SemBlurInfo`, `View.semSetBlurInfo`, raggiungibili via reflection, vedi `debug/BlurProbe.kt`), ma non è stata usata.
@@ -188,7 +196,7 @@ In breve: Galaxy Z Flip7 **SM-F766B**, Android **17** (API 37), One UI **9.0**, 
     - il tocco mostra solo il cerchio di invito (fino a 340 px in ~420 ms);
     - trascinando, un secondo cerchio segue il dito.
   - **Pressione lunga su orologio e widget:** sul blocco vero apre la modifica della schermata di blocco dopo lo sblocco. Un'app non può aprirla, quindi non è replicata. Indagato l'11/12/2026, quando l'utente l'ha chiesta e poi ha rinunciato (vedi "Modifica del blocco e sfondi").
-  - **Batteria in carica:** fulmine, e la pillola si allarga a sinistra (x 828–907).
+  - **Batteria in carica:** fulmine, e la pillola si allarga a sinistra (vedi "impaginazione della pillola").
   - Per simulare tocchi controllare prima che il telefono sia chiuso (`dumpsys device_state`, `mCommittedState` = `CLOSED`): a telefono aperto `input -d 1` finisce sullo schermo interno.
 - **Animazione di sblocco** (richiesta dell'utente, 8/12/2026, scelta "lucchetto + respiro"; non c'è sul blocco vero, che sblocca con una dissolvenza):
   - **Lucchetto** (`UnlockPadlock` in `LockReplica.kt`): al centro della barra di stato, dove il blocco vero ha il suo (x 458–490, y 21–63). L'archetto sale di 5 px e la gamba destra esce dal corpo in 200 ms, poi l'icona svanisce rimpicciolendosi a 0,85 in 280 ms.
@@ -216,7 +224,7 @@ In breve: Galaxy Z Flip7 **SM-F766B**, Android **17** (API 37), One UI **9.0**, 
   - Titolo "titolo • artista": fermo se entra, altrimenti scorre con i bordi sfumati.
 - **Barra di stato** (stesso giorno):
   - le notifiche silenziose (importanza bassa) non hanno l'icona: sul blocco vero mancavano Spotify e il segnaposto della Now Bar;
-  - con il Risparmio energetico la pillola si allarga come in carica e mostra la foglia di System UI (`stat_sys_battery_background_off_power_saving_mode`).
+  - con il Risparmio energetico la pillola si allarga come in carica e mostra la foglia di System UI (`stat_sys_battery_background_off_power_saving_mode`); in carica vince il fulmine.
 - **Verificato il 10/12** con quattro brani diversi, confrontando il blocco vero con la nostra schermata mostrata sopra il blocco: barra di stato uguale (anche una notifica di Gmail appena arrivata), card della musica uguale per posizione, testi, copertina e tasti; colori vicini.
   - I tasti sono le icone Material, non le animazioni Lottie di One UI (`media_prev.json` ecc.).
 - **Timer dell'Orologio** (verificato il 10/12, card uguale al blocco vero):

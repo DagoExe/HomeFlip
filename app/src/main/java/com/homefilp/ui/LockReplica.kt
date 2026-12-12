@@ -79,6 +79,7 @@ import java.time.temporal.ChronoUnit
 import com.homefilp.R
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.PlatformTextStyle
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -640,7 +641,7 @@ private fun WidgetTile(
  * (Samsung la disegna dentro le sue finestre), quindi la ridisegniamo. Misure dal blocco vero:
  * al massimo 3 icone delle notifiche di 37 px centrate a y=41,5, la prima a x=56,5, una ogni 43 px, poi
  * un puntino se ce ne sono altre (raggio 2 dp, centro 181,5, 41,5, colore delle icone); batteria a pillola
- * in x 843–907, y 22–60, con la percentuale al centro.
+ * in y 22–60 che finisce a x=907 e si allarga a sinistra con il fulmine o la foglia.
  */
 @Composable
 private fun StatusBarReplica(fonts: LockFonts, dark: Boolean) {
@@ -670,9 +671,24 @@ private fun StatusBarReplica(fonts: LockFonts, dark: Boolean) {
     }
 
     val battery = rememberBattery() ?: return
-    // In carica o col risparmio energetico la pillola si allarga a sinistra (x 828–907) per fare
-    // posto al fulmine o alla foglia; le cifre restano centrate a x=875.
-    val left = if (battery.charging || battery.powerSave) 828f else 843f
+    // Impaginazione misurata sul blocco vero (12/12/2026, livelli 5, 11, 60, 99 e 100, normale, in
+    // carica e col risparmio energetico). La pillola finisce sempre a x=907,5 ed è larga almeno 64,5 px.
+    // Senza icona le cifre sono centrate a x=875,25 (anche "100" ci sta). Con il fulmine o la foglia
+    // le cifre finiscono a x≈893,3, l'icona sta 5,2 px prima delle cifre e la pillola si allarga a
+    // sinistra quanto serve: con "100" e un'icona arriva a x=810.
+    val digitsStyle = tightStyle(fonts.status, BATTERY_TEXT_PX.pxSp(), Brush.linearGradient(listOf(digits, digits)))
+    val text = battery.level.toString()
+    val measurer = rememberTextMeasurer()
+    val textWidth = remember(text, digitsStyle, measurer) { measurer.measure(text, digitsStyle).size.width.toFloat() }
+    val withIcon = battery.charging || battery.powerSave
+    val textRight = if (withIcon) 893.3f else 875.25f + textWidth / 2f
+    // Bordo destro del disegno dell'icona.
+    val iconRight = textRight - textWidth - 5.2f
+    val left = if (withIcon) {
+        minOf(843f, iconRight - if (battery.charging) 27f else 28.5f)
+    } else {
+        843f
+    }
     val width = 907.5f - left
     Box(
         modifier = Modifier
@@ -685,7 +701,8 @@ private fun StatusBarReplica(fonts: LockFonts, dark: Boolean) {
             },
     ) {
         if (battery.charging) {
-            Canvas(Modifier.offset(x = (838f - left).px(), y = (31f - 22.5f).px()).size(16f.px(), 19f.px())) {
+            // Il fulmine occupa x 1–15 della sua area.
+            Canvas(Modifier.offset(x = (iconRight - 15f - left).px(), y = (31f - 22.5f).px()).size(16f.px(), 19f.px())) {
                 val sx = size.width / 16f
                 val sy = size.height / 19f
                 val bolt = Path().apply {
@@ -703,28 +720,34 @@ private fun StatusBarReplica(fonts: LockFonts, dark: Boolean) {
         }
         if (battery.powerSave && !battery.charging) {
             // La foglia è l'icona di System UI (`stat_sys_battery_background_off_power_saving_mode`,
-            // vettore 9×10 con il disegno in 1–8 × 2–8): sul blocco vero occupa x 837–856, y 34–49.
+            // vettore 9×10 con il disegno in 1–8 × 2–8): alta y 34–49, il disegno occupa x 2,6–21,6 dell'area.
             val context = LocalContext.current
             val leaf = remember { SystemRes.drawable(context, "stat_sys_battery_background_off_power_saving_mode") }
             if (leaf != null) {
-                Canvas(Modifier.offset(x = (834.4f - left).px(), y = (28.6f - 22.5f).px()).size(23.4f.px(), 26f.px())) {
+                Canvas(Modifier.offset(x = (iconRight - 21.6f - left).px(), y = (28.6f - 22.5f).px()).size(23.4f.px(), 26f.px())) {
                     leaf.setBounds(0, 0, size.width.toInt(), size.height.toInt())
                     leaf.setTint(digits.toArgb())
                     leaf.draw(drawContext.canvas.nativeCanvas)
                 }
             }
         }
-        Box(
-            modifier = Modifier.offset(x = (875f - left - 25f).px()).size(width = 50f.px(), height = 38f.px()),
-            contentAlignment = Alignment.Center,
-        ) {
-            Text(
-                text = battery.level.toString(),
-                style = tightStyle(fonts.status, 30f.pxSp(), Brush.linearGradient(listOf(digits, digits))),
-            )
-        }
+        // Su una riga sola: in un'area fissa di 50 px "100" andava a capo e restava tagliato.
+        Text(
+            text = text,
+            style = digitsStyle,
+            maxLines = 1,
+            softWrap = false,
+            modifier = Modifier.align(Alignment.CenterStart).offset(x = (textRight - textWidth - left).px()),
+        )
     }
 }
+
+/**
+ * Cifre della batteria: One UI Sans peso 600 a 29 px. Misurate sul blocco vero dalla larghezza e
+ * dall'altezza di "5", "11", "60", "99" e "100" (con 700 a 30 px erano 1–3 px più larghe).
+ */
+private const val BATTERY_TEXT_PX = 29f
+private const val BATTERY_TEXT_WEIGHT = 600
 
 private data class BatteryInfo(val level: Int, val charging: Boolean, val powerSave: Boolean)
 
@@ -777,7 +800,7 @@ internal class LockFonts(val date: FontFamily, val status: FontFamily, val regul
         fun load(context: Context): LockFonts {
             return LockFonts(
                 date = oneUiSans(LockTypefaces.DATE_WEIGHT),
-                status = oneUiSans(700),
+                status = oneUiSans(BATTERY_TEXT_WEIGHT),
                 regular = oneUiSans(400),
             )
         }
