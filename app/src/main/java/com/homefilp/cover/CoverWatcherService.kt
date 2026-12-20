@@ -127,11 +127,34 @@ class CoverWatcherService : AccessibilityService() {
     /**
      * Sbloccando dallo schermo esterno One UI 9 non manda sempre USER_PRESENT:
      * lo teniamo come segnale in più, ma lo sblocco lo rileviamo da soli.
+     * SCREEN_OFF serve a vedere subito il blocco (vedi [prepareBehindLock]).
      */
     private val unlockReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
-            if (intent.action == Intent.ACTION_USER_PRESENT) checkUnlock("USER_PRESENT")
+            when (intent.action) {
+                Intent.ACTION_USER_PRESENT -> checkUnlock("USER_PRESENT")
+                Intent.ACTION_SCREEN_OFF -> checkUnlock("schermo spento")
+            }
         }
+    }
+
+    /**
+     * L'ultimo schermo usato è la FlexWindow: diventa vero quando si accende a telefono chiuso,
+     * falso quando si accende quello interno. Allo spegnimento entrambi sono spenti, quindi
+     * [isClosed] non basta per sapere da quale schermo si è bloccato il telefono.
+     */
+    private var coverInUse = false
+
+    /**
+     * Il telefono si è appena bloccato a telefono chiuso: se sopra la nostra schermata c'è la home di
+     * One UI (elenco app, widget) o un'app, la riportiamo davanti subito, dietro il blocco. Altrimenti,
+     * con uno sblocco rapido (tasto laterale e poi impronta) lo schermo esterno non fa in tempo a
+     * spegnersi, [onCoverStateChanged] non scatta e allo sblocco si vedevano i widget finché non
+     * interveniva la riserva (issue #2).
+     */
+    private fun prepareBehindLock(reason: String) {
+        if (!enabled || !coverInUse || coverScreenOnTop()) return
+        launchCoverScreen(reason)
     }
 
     private val handler = Handler(Looper.getMainLooper())
@@ -186,10 +209,10 @@ class CoverWatcherService : AccessibilityService() {
         if (wasLocked && !locked) {
             lastUnlockAt = android.os.SystemClock.uptimeMillis()
             handler.post { CoverActivity.notifyUnlocked() }
-            Log.i(TAG, "Sbloccato (rilevato da: $source), chiuso=${isClosed()}, pronta=${CoverActivity.exists}")
+            Log.i(TAG, "Sbloccato (rilevato da: $source), chiuso=${isClosed()}, pronta=${CoverActivity.exists}, in cima=${coverScreenOnTop()}")
             if (isClosed()) {
                 handler.removeCallbacks(ensureVisibleAfterUnlock)
-                if (CoverActivity.exists) {
+                if (coverScreenOnTop()) {
                     // Era già pronta dietro il blocco: diamo tempo all'animazione di sblocco.
                     handler.postDelayed(ensureVisibleAfterUnlock, ENSURE_VISIBLE_MS)
                 } else {
@@ -198,6 +221,10 @@ class CoverWatcherService : AccessibilityService() {
             }
         }
         if (wasLocked != locked) updateHomeStrip()
+        if (!wasLocked && locked) {
+            Log.i(TAG, "Bloccato (rilevato da: $source), FlexWindow in uso=$coverInUse, in cima=${coverScreenOnTop()}")
+            prepareBehindLock(if (CoverActivity.exists) "di nuovo davanti, al blocco" else "pronta dietro il blocco, al blocco")
+        }
         wasLocked = locked
     }
 
@@ -355,6 +382,7 @@ class CoverWatcherService : AccessibilityService() {
     private fun onInnerStateChanged() {
         updateHomeStrip()
         val inner = displayManager.getDisplay(Display.DEFAULT_DISPLAY)?.state
+        if (inner == Display.STATE_ON) coverInUse = false
         if (inner == Display.STATE_ON && CoverActivity.exists) {
             Log.i(TAG, "Telefono aperto: chiudo la schermata esterna")
             CoverActivity.closeIfOpen("telefono aperto")
@@ -432,7 +460,8 @@ class CoverWatcherService : AccessibilityService() {
         keyguardManager = getSystemService(KeyguardManager::class.java)
         configuredEventTypes = serviceInfo?.eventTypes ?: 0
         displayManager.registerDisplayListener(displayListener, Handler(mainLooper))
-        registerReceiver(unlockReceiver, IntentFilter(Intent.ACTION_USER_PRESENT), RECEIVER_NOT_EXPORTED)
+        val unlockFilter = IntentFilter(Intent.ACTION_USER_PRESENT).apply { addAction(Intent.ACTION_SCREEN_OFF) }
+        registerReceiver(unlockReceiver, unlockFilter, RECEIVER_NOT_EXPORTED)
         if (applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0) {
             val filter = IntentFilter().apply {
                 addAction(ACTION_DUMP)
@@ -512,6 +541,9 @@ class CoverWatcherService : AccessibilityService() {
         }
     }
 
+    /** La nostra schermata è la prima della FlexWindow, anche se nascosta dietro il blocco. */
+    private fun coverScreenOnTop(): Boolean = CoverActivity.onTop
+
     private fun coverState(): Int =
         displayManager.getDisplay(coverDisplayId)?.state ?: Display.STATE_UNKNOWN
 
@@ -525,9 +557,10 @@ class CoverWatcherService : AccessibilityService() {
         if (!enabled) return
         updateHomeStrip()
         val state = coverState()
+        if (isClosed()) coverInUse = true
         if (state == lastCoverState) return
         val locked = keyguardManager.isKeyguardLocked
-        Log.i(TAG, "Schermo esterno: stato $state, bloccato=$locked")
+        Log.i(TAG, "Schermo esterno: stato $state, bloccato=$locked, nostra schermata in cima=${coverScreenOnTop()}")
         lastCoverState = state
         handler.removeCallbacks(unlockPoll)
         if (state != Display.STATE_ON) {
@@ -539,8 +572,13 @@ class CoverWatcherService : AccessibilityService() {
             wasLocked = true
             if (isClosed()) lockSampler.start()
             // Prepariamo la schermata dietro il blocco: allo sblocco Samsung toglie il
-            // blocco e sotto c'è già la nostra, senza passare dal Now Brief.
-            if (isClosed() && !CoverActivity.exists) launchCoverScreen("pronta dietro il blocco")
+            // blocco e sotto c'è già la nostra, senza passare dal Now Brief. Può esistere ma stare
+            // sotto la home di One UI o un'app (lo schermo si è spento dall'elenco app, dai widget o
+            // da un'app aperta da noi): allora la riportiamo davanti, altrimenti allo sblocco si
+            // vedevano i widget finché non interveniva la riserva (issue #2).
+            if (isClosed() && !coverScreenOnTop()) {
+                launchCoverScreen(if (CoverActivity.exists) "di nuovo davanti, dietro il blocco" else "pronta dietro il blocco")
+            }
             handler.postDelayed(unlockPoll, UNLOCK_POLL_MS)
         } else if (isClosed()) {
             // Acceso con il telefono già sbloccato (per esempio entro il tempo di

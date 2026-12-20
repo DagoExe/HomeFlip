@@ -56,6 +56,16 @@ class CoverActivity : ComponentActivity() {
         var isResumed: Boolean = false
             private set
 
+        /**
+         * La schermata esiste ma è stata nascosta a schermo acceso e sbloccato: sopra c'è la home di
+         * One UI (elenco app, widget) o un'app. Nascosta dal blocco o dallo spegnimento resta in cima.
+         * Il task non basta per saperlo: dietro il blocco Android lo dà sempre per non visibile.
+         */
+        private var coveredByOther = false
+
+        /** La schermata è la prima della FlexWindow, anche se nascosta dietro il blocco. */
+        val onTop: Boolean get() = exists && !coveredByOther
+
         fun closeIfOpen(reason: String) {
             current?.close(reason)
         }
@@ -219,6 +229,7 @@ class CoverActivity : ComponentActivity() {
 
     override fun onStart() {
         super.onStart()
+        coveredByOther = false
         if (keyguardLocked() || CoverWatcherService.instance?.unlockedJustNow() == true) {
             padlock = UnlockPadlockState.Closed
         } else {
@@ -256,7 +267,9 @@ class CoverActivity : ComponentActivity() {
         unlockAnimated = false
         if (padlock == UnlockPadlockState.Opening) padlock = UnlockPadlockState.Hidden
         handler.removeCallbacks(padlockTimeout)
-        Log.i(TAG, "CoverActivity nascosta (finishing=$isFinishing)")
+        val interactive = getSystemService(android.os.PowerManager::class.java)?.isInteractive != false
+        coveredByOther = !isFinishing && interactive && display.state == Display.STATE_ON && !keyguardLocked()
+        Log.i(TAG, "CoverActivity nascosta (finishing=$isFinishing, coperta=$coveredByOther)")
     }
 
     override fun onDestroy() {
@@ -264,6 +277,7 @@ class CoverActivity : ComponentActivity() {
         if (current === this) {
             current = null
             isResumed = false
+            coveredByOther = false
             debugOverLock = false
         }
         super.onDestroy()

@@ -20,8 +20,8 @@ sequenceDiagram
     participant S as CoverWatcherService
     participant L as LockScreenSampler
     participant A as CoverActivity
-    D->>S: si accende, bloccata, telefono chiuso
-    S->>A: avvio su display 1 (nascosta dietro il blocco)
+    D->>S: si blocca o si accende bloccata, telefono chiuso
+    S->>A: avvio su display 1, o di nuovo davanti se coperta (nascosta dietro il blocco)
     S->>L: screenshot del blocco
     L->>L: impaginazione, colori, meteo
     L-->>A: LockColorStore aggiornato
