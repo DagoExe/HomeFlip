@@ -54,6 +54,7 @@ import androidx.compose.ui.unit.IntSize
 import com.homefilp.media.StatusIconRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlin.math.floor
 import kotlin.math.roundToInt
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -107,6 +108,11 @@ private val BatteryFull = Color.White.copy(alpha = 0.89f)
 private val BatteryEmpty = Color.White.copy(alpha = 0.6f)
 private val StatusIconTint = Color(0xFFE4E4E7)
 private val BatteryText = Color(0xFF4D4D52)
+/**
+ * Batteria scarica (System UI, `status_bar_battery_critical_level`): parte carica rossa e piena
+ * tra il 5% e il 15% senza carica, uguale con la barra chiara e con quella scura.
+ */
+private val BatteryCritical = Color(0xFFD93E36)
 // Barra scura (sugli sfondi chiari), misurata sul blocco vero: icone e pillola #2E2D33, la parte
 // scarica della pillola allo stesso colore al 50%, cifre chiare.
 private val DarkStatusInk = Color(0xFF2E2D33)
@@ -680,7 +686,22 @@ private fun StatusBarReplica(fonts: LockFonts, dark: Boolean) {
     val text = battery.level.toString()
     val measurer = rememberTextMeasurer()
     val textWidth = remember(text, digitsStyle, measurer) { measurer.measure(text, digitsStyle).size.width.toFloat() }
-    val withIcon = battery.charging || battery.powerSave
+    // Regole di System UI (`SamsungBatteryMeterDrawable.draw`, verificate sul blocco vero il 20/12/2026
+    // ai livelli 3, 5, 10, 15 e 16, con e senza carica):
+    // - dal 96% la pillola è piena;
+    // - tra il 5% e il 15% la parte carica è larga sempre il 15%, rossa se non è in carica;
+    // - fino al 4% senza carica tutta la pillola ha il colore pieno e al posto dell'icona c'è un "!"
+    //   rosso (anche col risparmio energetico); in carica la parte carica è vuota.
+    val warning = battery.level <= 4 && !battery.charging
+    val fill = when {
+        battery.level >= 96 || warning -> 1f
+        battery.level <= 4 -> 0f
+        battery.level <= 15 -> 0.15f
+        else -> battery.level / 100f
+    }
+    val fillColor = if (battery.level in 5..15 && !battery.charging) BatteryCritical else full
+    val context = LocalContext.current
+    val withIcon = battery.charging || battery.powerSave || warning
     val textRight = if (withIcon) 893.3f else 875.25f + textWidth / 2f
     // Bordo destro del disegno dell'icona.
     val iconRight = textRight - textWidth - 5.2f
@@ -695,9 +716,12 @@ private fun StatusBarReplica(fonts: LockFonts, dark: Boolean) {
             .offset(x = left.px(), y = 22.5f.px())
             .size(width = width.px(), height = 38f.px())
             .clip(RoundedCornerShape(50))
-            .background(empty)
             .drawBehind {
-                drawRect(full, size = size.copy(width = size.width * battery.level / 100f))
+                // System UI arrotonda per difetto la larghezza in pixel e disegna il fondo semitrasparente
+                // solo nella parte scarica: sopra il fondo la parte carica veniva più chiara (244 invece di 227).
+                val filled = floor(size.width * fill)
+                drawRect(empty, topLeft = Offset(filled, 0f), size = size.copy(width = size.width - filled))
+                drawRect(fillColor, size = size.copy(width = filled))
             },
     ) {
         if (battery.charging) {
@@ -718,10 +742,21 @@ private fun StatusBarReplica(fonts: LockFonts, dark: Boolean) {
                 drawPath(bolt, digits)
             }
         }
-        if (battery.powerSave && !battery.charging) {
+        if (warning) {
+            // Il "!" è l'icona di System UI (`stat_sys_battery_warning_background_off`, vettore 9×11,
+            // già rosso: non va tinto), alla stessa scala della foglia. Sul blocco vero il disegno sta
+            // in x 859–864, y 32–52 (baricentro 861,7, 40,9), con la cifra "3" che finisce dove finiscono le altre.
+            val mark = remember { SystemRes.drawable(context, "stat_sys_battery_warning_background_off") }
+            if (mark != null) {
+                Canvas(Modifier.offset(x = (iconRight - 21.3f - left).px(), y = (26.5f - 22.5f).px()).size(23.4f.px(), 28.6f.px())) {
+                    mark.setBounds(0, 0, size.width.toInt(), size.height.toInt())
+                    mark.draw(drawContext.canvas.nativeCanvas)
+                }
+            }
+        }
+        if (battery.powerSave && !battery.charging && !warning) {
             // La foglia è l'icona di System UI (`stat_sys_battery_background_off_power_saving_mode`,
             // vettore 9×10 con il disegno in 1–8 × 2–8): alta y 34–49, il disegno occupa x 2,6–21,6 dell'area.
-            val context = LocalContext.current
             val leaf = remember { SystemRes.drawable(context, "stat_sys_battery_background_off_power_saving_mode") }
             if (leaf != null) {
                 Canvas(Modifier.offset(x = (iconRight - 21.6f - left).px(), y = (28.6f - 22.5f).px()).size(23.4f.px(), 26f.px())) {

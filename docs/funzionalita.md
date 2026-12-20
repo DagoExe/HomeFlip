@@ -24,7 +24,7 @@ Le letture sono ricordate per sfondo (fino a 12): cambiando sfondo la schermata 
 ## Barra di stato
 
 - Icone delle notifiche nell'ordine della tendina, al massimo 3 più un puntino, con le regole di System UI per le icone a colori o tinte; niente icone per le notifiche silenziose.
-- Batteria a pillola, carica e risparmio energetico.
+- Batteria a pillola, carica e risparmio energetico; batteria scarica in rosso e "!" sotto il 5%, come sul blocco vero.
 
 ## Now Bar
 
